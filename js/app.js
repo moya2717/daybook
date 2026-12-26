@@ -6,6 +6,8 @@ import { MOODS, large, small } from './moods.js'
 import { fill, forget, takeIn } from './photos.js'
 import { makeBooklet } from './booklet.js'
 import { share } from './share.js'
+import { LENGTHS, quoteFor, ring, seated, wakeBell } from './sit.js'
+import { chapters, ENOUGH, lastTime, sitting as compare } from './story.js'
 import { count, DRINKS, saying, tally, total } from './tea.js'
 
 const $ = (selector, root = document) => root.querySelector(selector)
@@ -13,7 +15,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
 const plural = (n, one, many = one + 's') => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
 
 // Where you are: which screen, which day, the questions you waved off, and which month you're looking back on.
-const ui = { view: 'day', date: today(), opened: today(), skipped: [], picking: false, month: today().slice(0, 7), query: '', book: period('month', today()) }
+const ui = { view: 'day', date: today(), opened: today(), skipped: [], picking: false, month: today().slice(0, 7), chapter: -1, query: '', book: period('month', today()) }
 
 function show(view, change = {}) {
   Object.assign(ui, { view, picking: false }, change)
@@ -26,7 +28,7 @@ const openDay = date => show('day', { date, skipped: [] })
 
 function render() {
   const day = days.get(ui.date)
-  $('#app').innerHTML = ui.view === 'back' ? lookBack() : ui.view === 'booklet' ? booklet() : ui.view === 'safe' ? keepSafe() : day && !ui.picking ? dayPage(day) : moodPage(day)
+  $('#app').innerHTML = ui.view === 'back' ? lookBack() : ui.view === 'booklet' ? booklet() : ui.view === 'story' ? story() : ui.view === 'safe' ? keepSafe() : day && !ui.picking ? dayPage(day) : moodPage(day)
   fill($('#app'))
   const at = ui.view === 'safe' || ui.view === 'day' && ui.date === today() ? ui.view : 'back'
   document.querySelectorAll('nav [data-act]').forEach(b => b.setAttribute('aria-current', b.dataset.view === at ? 'page' : 'false'))
@@ -62,12 +64,24 @@ function dayPage(day) {
       <button class="next" data-act="keep-going" ${last.a.trim() ? '' : 'hidden'}>Help me keep going</button>
       <button class="quiet" data-act="another" ${last.a.trim() ? 'hidden' : ''}>Ask me something else</button>
       ${box('free', 'Free thought', day.free)}
-      <figure class="master"><img src="art/tea-master.webp" width="600" height="600" alt="An old mountain goat in a robe, holding a cup of tea"><blockquote>${saying(day)}</blockquote></figure>
       <label class="next add" id="adding">Add pictures<input type="file" id="add" accept="image/*" multiple></label>
+      ${echo(day)}
+      <figure class="master"><img src="art/tea-master.webp" width="600" height="600" alt="An old mountain goat in a robe, holding a cup of tea"><blockquote>${saying(day)}</blockquote></figure>
+      ${ui.date === today() ? '<button class="next add" data-act="sit">Meditate for a while</button>' : ''}
+      ${day.sits.map(sitting).join('')}
       <p class="saved" id="saved" role="status">Saved on this phone</p>
       ${remind()}
-      <button class="quiet erase" data-act="erase">Erase this day</button>
+      <button class="quiet erase" data-act="ask-erase">Delete this entry</button>
     </section>`
+}
+
+const minutes = n => plural(n, 'minute')
+const sitting = s => `<figure class="sat"><img src="art/enso.webp" width="640" height="640" alt=""><figcaption><b>Meditated for ${minutes(s.minutes)}</b><q>${esc(s.quote)}</q><cite>${esc(s.by)}</cite></figcaption></figure>`
+
+// The last time you felt this.
+function echo(day) {
+  const last = lastTime(days, day)
+  return last ? `<div class="echo"><h2>The last time you felt ${MOODS[day.mood].toLowerCase()}</h2>${entry(last.then)}${last.after ? `<p>${last.after}</p>` : ''}</div>` : ''
 }
 
 const pictures = day => day.photos.map((p, i) => `<button data-act="look" data-at="${i}" aria-label="Picture ${i + 1}"><img data-photo="${p.id}" data-size="large" width="${p.w}" height="${p.h}" alt=""></button>`).join('')
@@ -107,6 +121,7 @@ async function addPictures(input) {
   const date = ui.date, files = [...input.files]
   $('#adding').firstChild.textContent = files.length === 1 ? 'Adding your picture…' : `Adding ${files.length} pictures…`
   let missed = 0
+  document.body.classList.add('busy')
   for (const file of files) {
     try {
       const { w, h, ...photo } = await takeIn(file)
@@ -122,7 +137,44 @@ async function addPictures(input) {
     if (!document.body.classList.contains('typing')) $('#pictures').scrollIntoView({ block: 'center' })
   }
   input.value = ''
+  document.body.classList.remove('busy')
   if (missed) toast(`${plural(missed, 'picture')} couldn’t be added. Your phone may be full, or that kind of picture won’t open here.`)
+}
+
+// ---------- Sitting quietly ----------
+
+// The brush circle draws itself as the minutes pass. The time comes from the clock, so a paused phone can't stretch it.
+let sit, screen
+const stayAwake = async () => { try { screen = await navigator.wakeLock?.request('screen') } catch {} }
+
+function beginSitting(length) {
+  sit = { date: ui.date, length, start: Date.now() }
+  wakeBell().then(ring)
+  stayAwake()
+  sheet(`<div class="enso"><img src="art/enso.webp" alt=""><img src="art/enso.webp" alt=""><p id="left"></p></div><button class="quiet" data-act="end-sit">End early</button>`, 'sitting')
+  sit.clock = setInterval(tick, 500)
+  tick()
+}
+
+function tick() {
+  const passed = (Date.now() - sit.start) / 60000
+  $('.enso').style.setProperty('--done', Math.min(1, passed / sit.length))
+  $('#left').textContent = minutes(Math.max(1, Math.ceil(sit.length - passed)))
+  if (passed >= sit.length) finishSitting(sit.length)
+}
+
+// Anything over a minute counts, even when you stop early.
+function finishSitting(length) {
+  const { date, start, clock } = sit, day = days.get(date)
+  sit = null
+  clearInterval(clock)
+  screen?.release()
+  if (!length || !day) return actions.close()
+  ring()
+  const [quote, by] = quoteFor([...days.values()].flatMap(d => d.sits).length)
+  save({ ...day, sits: [...day.sits, { at: start, minutes: length, quote, by }] })
+  render()
+  sheet(`<div class="enso" style="--done: 1"><img src="art/enso.webp" alt=""><p>${minutes(length)}</p></div><blockquote>${esc(quote)}<cite>${esc(by)}</cite></blockquote><button class="next" data-act="close">Back to my day</button>`, 'sitting')
 }
 
 // ---------- Looking back ----------
@@ -142,14 +194,37 @@ function month() {
   return `<div class="month"><h2>${monthName(ui.month)}</h2><div class="arrows"><button data-act="month" data-by="-1" aria-label="The month before">${arrow('M15 5 L8 12 L15 19')}</button>
       <button data-act="month" data-by="1" aria-label="The month after" ${ui.month >= calendarDay().slice(0, 7) ? 'disabled' : ''}>${arrow('M9 5 L16 12 L9 19')}</button></div></div>
     <div class="calendar">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => `<i aria-hidden="true">${d}</i>`).join('')}${'<span></span>'.repeat(blanks)}${dates.map(square).join('')}</div>
-    ${tally(total(list)) ? `<p>${tally(total(list))} this month</p>` : ''}
-    ${list.length ? '<button class="next" data-act="show" data-view="booklet">Make a booklet</button>' : ''}
+    ${[tally(total(list)), seated(list)].filter(Boolean).map(line => `<p>${line} this month</p>`).join('')}
+    ${list.length ? '<button class="next" data-act="read" data-to="-1">Read your story</button><button class="next add" data-act="show" data-view="booklet">Make a booklet</button>' : ''}
     ${list.map(d => entry(d)).join('') || '<p>Nothing written this month. Tap any day to fill it in.</p>'}`
 }
 
 function square(date) {
-  const day = days.get(date), number = Number(date.slice(8)), label = `${shortDate(date)}${day ? ', ' + MOODS[day.mood] : ''}`
-  return `<button data-act="day" data-date="${date}" aria-label="${label}" ${day ? 'data-day' : ''} ${date > calendarDay() ? 'disabled' : ''} ${date === today() ? 'class="now"' : ''}>${day ? small(day.mood) : number}</button>`
+  const day = days.get(date), number = Number(date.slice(8)), label = `${shortDate(date)}${day ? ', ' + MOODS[day.mood] : ''}${day?.sits.length ? ', meditated' : ''}`
+  return `<button data-act="day" data-date="${date}" aria-label="${label}" ${day ? 'data-day' : ''} ${date > calendarDay() ? 'disabled' : ''} ${date === today() ? 'class="now"' : ''}>${day ? small(day.mood) : number}${day?.sits.length ? `<img class="ring" src="art/enso.webp" alt="">` : ''}</button>`
+}
+
+// ---------- Your story ----------
+
+function story() {
+  const all = chapters(days), c = all.at(ui.chapter), at = c.number - 1
+  return `<header><h1>Your story</h1><p>${plural(all.length, 'chapter')} so far, in your own words</p></header>
+    <section class="page">
+      <div class="month"><p>Chapter ${c.number}<br>${c.dates}</p><div class="arrows"><button data-act="read" data-to="${at - 1}" aria-label="The chapter before" ${at ? '' : 'disabled'}>${arrow('M15 5 L8 12 L15 19')}</button>
+        <button data-act="read" data-to="${at + 1}" aria-label="The next chapter" ${at < all.length - 1 ? '' : 'disabled'}>${arrow('M9 5 L16 12 L9 19')}</button></div></div>
+      <article class="chapter">${large(c.mood)}<h2>${c.name}</h2>
+        ${c.lines.map(l => `<button data-act="day" data-date="${l.date}"><b>${weekday(l.date)}, ${MOODS[l.mood].toLowerCase()}.</b> ${esc(l.text)}</button>`).join('')}
+        ${c.count ? `<p>${c.count}.</p>` : ''}</article>
+      ${mind()}
+    </section>`
+}
+
+function mind() {
+  const { sat, not, ready } = compare(days)
+  if (!sat.days) return ''
+  const group = (name, g) => `<div class="group"><b>${name}</b><p>${g.lighter} of ${g.days} were happy, calm, okay or fired up</p><div>${g.often.map(m => `<span>${small(m.mood)}${m.n}</span>`).join('')}</div></div>`
+  return `<h2>Meditation and your moods</h2>${ready ? `${group('Days you meditated', sat)}${group('Days you didn’t', not)}<p class="late">This counts what happened on the same day. It can’t say which one led to the other.</p>`
+    : `<p>So far you’ve meditated on ${plural(sat.days, 'day')} and not on ${not.days}. With ${ENOUGH} of each, you’ll see your moods side by side here.</p>`}`
 }
 
 // ---------- Booklets ----------
@@ -220,11 +295,16 @@ const actions = {
     save(askAgain(days, day, ui.skipped))
     render()
   },
+  'ask-erase': () => {
+    const day = days.get(ui.date), more = [day.photos.length && 'its pictures', tally(day.drinks) && 'its drink counts', day.sits.length && 'its meditation'].filter(Boolean)
+    sheet(`<h2>Are you sure?</h2><p>This deletes ${shortDate(day.date)}: your words${more.length ? ', ' + more.join(', ') : ''} and the mood. Backups you’ve already saved still have it.</p><button class="next" data-act="erase">Delete it</button><button class="quiet" data-act="close" autofocus>Keep it</button>`)
+  },
   erase: () => {
     const day = days.get(ui.date)
+    actions.close()
     erase(day.date)
     openDay(day.date)
-    toast(`${weekday(day.date)} is erased.`, () => { keep([day]); openDay(day.date) })
+    toast(`${shortDate(day.date)} is deleted.`, () => { keep([day]); openDay(day.date) })
   },
   look: el => {
     const photo = days.get(ui.date).photos[el.dataset.at]
@@ -237,6 +317,7 @@ const actions = {
     render()
     toast('Picture removed.', () => { save({ ...days.get(day.date), photos: day.photos }); openDay(day.date) })
   },
+  read: el => show('story', { chapter: Number(el.dataset.to) }),
   kind: el => { ui.book = period(el.dataset.kind, ui.book.to < today() ? ui.book.to : today()); render() },
   turn: el => { ui.book = period(ui.book.kind, el.dataset.to); render() },
   make: async el => {
@@ -264,6 +345,9 @@ const actions = {
       if (at) { toast('Backup saved.'); render() }
     } catch { toast('Couldn’t open the share sheet. Try once more.') }
   },
+  sit: () => sheet(`<h2>How many minutes?</h2><p>A bell rings when you begin and when you’re done. Keep the app open.</p><div class="choices">${LENGTHS.map(n => `<button data-act="begin" data-minutes="${n}" aria-label="${n} minutes">${n}</button>`).join('')}</div><button class="quiet" data-act="close">Not now</button>`, 'lengths'),
+  begin: el => { actions.close(); beginSitting(Number(el.dataset.minutes)) },
+  'end-sit': () => finishSitting(Math.floor((Date.now() - sit.start) / 60000)),
   close: () => $('#sheet').close(),
 }
 
@@ -272,7 +356,7 @@ function sheet(html, name = '') {
   el.className = name
   el.innerHTML = html
   fill(el)
-  el.showModal()
+  if (!el.open) el.showModal()
 }
 
 // iPhones open the share sheet only right after a tap, so what took a while to make is handed over on the next one.
@@ -280,6 +364,9 @@ function ready(title, note, file, at) {
   ui.ready = { file, at }
   sheet(`<h2>${title}</h2><p>${esc(note)}</p><p>${file.size > 1e6 ? `${(file.size / 1e6).toFixed(1)} MB` : 'Under 1 MB'}</p><button class="next" data-act="hand-over">${at ? 'Save it' : 'Save or print'}</button><button class="quiet" data-act="close">Not now</button>`)
 }
+
+// The back gesture or the Escape key ends a sitting the same way the button does.
+$('#sheet').addEventListener('cancel', e => { if (sit) { e.preventDefault(); actions['end-sit']() } })
 
 let undo, hiding
 function toast(message, onUndo) {
@@ -312,6 +399,7 @@ onSaving(state => {
 
 // Coming back tomorrow opens tomorrow, but only if you were on today when you left.
 document.addEventListener('visibilitychange', () => {
+  if (sit) { if (!document.hidden) stayAwake(); return }
   if (document.hidden || ui.opened === today()) return
   if (ui.view === 'day' && ui.date === ui.opened) openDay(today())
   ui.opened = today()
@@ -320,4 +408,10 @@ document.addEventListener('visibilitychange', () => {
 try { await load(); openDay(today()) }
 catch { $('#app').innerHTML = '<section class="page"><h1>Daybook can’t open its storage</h1><p>Private browsing can cause this. Close the app fully and open it again. Nothing has been erased.</p></section>' }
 
-navigator.serviceWorker?.register('sw.js').catch(() => {})
+// A new version installs itself while you're using the old one. Once it's in, the page starts over with it, but never
+// while you're writing, choosing something or meditating. Coming back to the app looks for one too.
+const updates = await navigator.serviceWorker?.register('sw.js').catch(() => {})
+let fresh = !navigator.serviceWorker?.controller, waiting = false
+const startOver = () => { if (waiting && !sit && !document.querySelector('.typing, .busy, dialog[open], .next:disabled')) location.reload() }
+navigator.serviceWorker?.addEventListener('controllerchange', () => { waiting = !fresh; fresh = false; startOver() })
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; startOver(); updates?.update().catch(() => {}) })

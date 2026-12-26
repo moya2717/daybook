@@ -1,0 +1,59 @@
+// What your days say when you put them side by side. All of it is counted or copied from your own entries, on the phone.
+import { period } from './dates.js'
+import { newestFirst, written } from './journal.js'
+import { MOODS } from './moods.js'
+import { tally, total } from './tea.js'
+import { seated } from './sit.js'
+
+const LIGHTER = ['fired', 'happy', 'calm', 'okay']
+const gap = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 864e5)
+const NUMBERS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine']
+
+// The last day before this one with the same mood and some words on it, and, for the
+// heavier moods, how long until something lighter came.
+export function lastTime(days, day) {
+  const before = newestFirst(days).filter(d => d.date < day.date), then = before.find(d => d.mood === day.mood && written(d).length)
+  if (!then) return null
+  const after = !LIGHTER.includes(day.mood) && before.filter(d => d.date > then.date && d.mood !== then.mood && LIGHTER.includes(d.mood)).at(-1), n = after && gap(then.date, after.date)
+  return { then, after: after ? `${n === 1 ? 'The next day' : `${NUMBERS[n] ? NUMBERS[n][0].toUpperCase() + NUMBERS[n].slice(1) : n} days later`} you were ${MOODS[after.mood].toLowerCase()}.` : '' }
+}
+
+// Days you sat beside days you didn't, since the first time you sat. It waits for five of each, because less than that is only chance.
+export const ENOUGH = 5
+export function sitting(days) {
+  const first = newestFirst(days).filter(d => d.sits.length).at(-1)
+  const since = [...days.values()].filter(d => first && d.date >= first.date)
+  const group = list => {
+    const often = Object.keys(MOODS).map(mood => ({ mood, n: list.filter(d => d.mood === mood).length })).filter(m => m.n).sort((a, b) => b.n - a.n)
+    return { days: list.length, lighter: list.filter(d => LIGHTER.includes(d.mood)).length, often }
+  }
+  const sat = group(since.filter(d => d.sits.length)), not = group(since.filter(d => !d.sits.length))
+  return { sat, not, ready: sat.days >= ENOUGH && not.days >= ENOUGH }
+}
+
+// Every week with something in it is a chapter, named for whoever visited most. Ties go to the latest visitor.
+const VISITORS = {
+  fired: 'the Nine-Tailed Fox', happy: 'the Laughing Lantern', calm: 'the Crane', okay: 'the Frog', tired: 'the Sleeping Cat',
+  stressed: 'the One-Eyed Umbrella', anxious: 'the Tanuki', down: 'the Crow', heartbroken: 'the Broken Heart', angry: 'the Red Oni',
+}
+// The opening of a piece of writing: whole sentences, up to about this many letters.
+export function opening(text, length = 200) {
+  const sentences = text.replace(/\s+/g, ' ').trim().match(/.+?(?:[.!?…]+["”’)]*(?=\s|$)|$)/g) || []
+  let out = ''
+  for (const s of sentences) { if (out && (out + s).length > length) break; out += s }
+  return out.length > length * 1.6 ? out.slice(0, length * 1.6).replace(/\s+\S*$/, '') + '…' : out
+}
+export function chapters(days) {
+  const weeks = new Map()
+  for (const day of newestFirst(days).reverse()) {
+    const week = period('week', day.date)
+    if (!weeks.has(week.from)) weeks.set(week.from, { ...week, days: [] })
+    weeks.get(week.from).days.push(day)
+  }
+  return [...weeks.values()].map(({ title, days: list }, i) => {
+    const count = mood => list.filter(d => d.mood === mood).length
+    const { mood } = [...list].reverse().reduce((a, b) => count(b.mood) > count(a.mood) ? b : a)
+    return { number: i + 1, name: `The Week of ${VISITORS[mood]}`, dates: title, mood, count: [tally(total(list)), seated(list)].filter(Boolean).join(', '),
+      lines: list.map(day => ({ date: day.date, mood: day.mood, text: opening(written(day).join(' ')) })) }
+  })
+}

@@ -5,7 +5,7 @@ import { most, tally } from './tea.js'
 // Every question you've been asked, oldest first, with the ones you just waved off at the end.
 const asked = (days, skipped = []) => [...newestFirst(days).reverse().flatMap(day => day.asks.map(a => a.q)), ...skipped]
 
-export const start = (days, date, mood) => ({ date, mood, asks: [{ q: freshest(promptsFor(mood), asked(days)), a: '' }], free: '', photos: [], drinks: {} })
+export const start = (days, date, mood) => ({ date, mood, asks: [{ q: freshest(promptsFor(mood), asked(days)), a: '' }], free: '', photos: [], drinks: {}, sits: [] })
 
 // Swaps the last question for another, unless you've already answered it.
 export function askAgain(days, day, skipped) {
@@ -38,16 +38,17 @@ export function excerpt(day, query = '', length = 140) {
 }
 
 // Two copies of one day. The same entry on both sides: the one changed last wins. Two entries started
-// separately (you wrote on a new phone before restoring): keep the words and pictures of both, and the larger
-// count of each drink, since a cup may be in both.
+// separately (you wrote on a new phone before restoring): keep the words, pictures and sittings of both, and the
+// larger count of each drink, since a cup may be in both.
 export function merge(mine, theirs) {
   if (!mine) return theirs
   const [last, first] = theirs.updatedAt > mine.updatedAt ? [theirs, mine] : [mine, theirs]
   if (mine.createdAt === theirs.createdAt) return last
   const has = written(last).join('\n'), missing = [...first.asks.filter(a => a.a.trim() && !has.includes(a.a.trim())).map(a => `${a.q}\n${a.a.trim()}`), first.free.trim()].filter(t => t && !has.includes(t))
   const photos = [...last.photos, ...first.photos.filter(p => !last.photos.some(l => l.id === p.id))]
+  const sits = [...last.sits, ...first.sits.filter(s => !last.sits.some(l => l.at === s.at))].sort((a, b) => a.at - b.at)
   const drinks = most(last.drinks, first.drinks)
-  return missing.length || photos.length > last.photos.length || tally(drinks) !== tally(last.drinks) ? { ...last, photos, drinks, free: [last.free.trim(), ...missing].filter(Boolean).join('\n\n') } : last
+  return missing.length || photos.length > last.photos.length || sits.length > last.sits.length || tally(drinks) !== tally(last.drinks) ? { ...last, photos, drinks, sits, free: [last.free.trim(), ...missing].filter(Boolean).join('\n\n') } : last
 }
 
 export const between = (days, { from, to }) => newestFirst(days).filter(day => day.date >= from && day.date <= to).reverse()

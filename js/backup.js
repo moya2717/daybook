@@ -35,6 +35,7 @@ const tidy = d => ({
   date: d.date, mood: d.mood, asks: d.asks.map(a => ({ q: text(a?.q), a: text(a?.a) })), free: text(d.free),
   photos: (Array.isArray(d.photos) ? d.photos : []).filter(picture).map(({ id, w, h }) => ({ id, w, h })),
   drinks: Object.fromEntries(Object.keys(DRINKS).filter(k => d.drinks?.[k] > 0).map(k => [k, Math.round(d.drinks[k])])),
+  sits: (Array.isArray(d.sits) ? d.sits : []).filter(s => s?.minutes > 0 && s.at > 0).map(s => ({ at: Number(s.at), minutes: Math.round(s.minutes), quote: text(s.quote), by: text(s.by) })),
   createdAt: Number(d.createdAt) || 1, updatedAt: Number(d.updatedAt) || 1,
 })
 
