@@ -25,7 +25,7 @@ export function sitting(days) {
   const since = [...days.values()].filter(d => first && d.date >= first.date)
   const group = list => {
     const often = Object.keys(MOODS).map(mood => ({ mood, n: list.filter(d => d.mood === mood).length })).filter(m => m.n).sort((a, b) => b.n - a.n)
-    return { days: list.length, lighter: list.filter(d => LIGHTER.includes(d.mood)).length, often: often.slice(0, 3) }
+    return { days: list.length, lighter: list.filter(d => LIGHTER.includes(d.mood)).length, often }
   }
   const sat = group(since.filter(d => d.sits.length)), not = group(since.filter(d => !d.sits.length))
   return { sat, not, ready: sat.days >= ENOUGH && not.days >= ENOUGH }
