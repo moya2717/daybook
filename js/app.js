@@ -5,6 +5,7 @@ import { backupFile, changedSince, handOver, lastBackup, restore } from './backu
 import { MOODS, large, small } from './moods.js'
 import { fill, forget, takeIn } from './photos.js'
 import { makeBooklet } from './booklet.js'
+import { climb, RULES, stand } from './climb.js'
 import { share } from './share.js'
 import { LENGTHS, quoteFor, ring, seated, wakeBell } from './sit.js'
 import { chapters, ENOUGH, lastTime, sitting as compare } from './story.js'
@@ -195,8 +196,20 @@ function month() {
       <button data-act="month" data-by="1" aria-label="The month after" ${ui.month >= calendarDay().slice(0, 7) ? 'disabled' : ''}>${arrow('M9 5 L16 12 L9 19')}</button></div></div>
     <div class="calendar">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => `<i aria-hidden="true">${d}</i>`).join('')}${'<span></span>'.repeat(blanks)}${dates.map(square).join('')}</div>
     ${[tally(total(list)), seated(list)].filter(Boolean).map(line => `<p>${line} this month</p>`).join('')}
+    ${ui.month === today().slice(0, 7) ? mountain() : ''}
     ${list.length ? '<button class="next" data-act="read" data-to="-1">Read your story</button><button class="next add" data-act="show" data-view="booklet">Make a booklet</button>' : ''}
     ${list.map(d => entry(d)).join('') || '<p>Nothing written this month. Tap any day to fill it in.</p>'}`
+}
+
+// The climber who never gets to the top.
+function mountain() {
+  const now = climb(days, today())
+  if (!now) return ''
+  const { height, streak, change, top } = now, { x, y, left, size } = stand(now), n = step => step.toLocaleString('en-US')
+  const lately = days.has(today()) ? (change > 0 ? `Up ${change} today.` : '') : change < 0 ? `He slid back ${-change} overnight. Today’s entry takes him up again.` : 'Today’s entry takes him up.'
+  return `<figure class="climb"><div style="width: ${size * 100}%"><img src="art/mountain.webp" width="900" height="900" alt="A small traveler on a mountain trail, ${n(height)} steps up"><img class="climber${left ? ' left' : ''}" src="art/climber.webp" alt="" style="left: ${x * 100}%; top: ${y * 100}%"></div>
+    <figcaption><b>${n(height)} steps up</b><p>The top is at ${n(top)}, and it grows as he climbs. ${lately}${streak > 1 ? ` ${streak} days in a row.` : ''}</p>
+    <p class="late">An entry is ${RULES.entry} steps, each day in a row adds one more, up to ${RULES.streak}, and meditating adds ${RULES.meditation}. Every night he slides back ${RULES.slide}.</p></figcaption></figure>`
 }
 
 function square(date) {

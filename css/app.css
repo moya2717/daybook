@@ -137,6 +137,12 @@ label:focus-within:has(input[type=file]) { outline: 2px solid var(--red); outlin
 .entry b { display: block; font: 400 19px/1.3 var(--brush) }
 .entry [data-photo] { width: 74px; height: 74px; object-fit: cover; border-radius: var(--torn) }
 
+.climb { display: grid; gap: 6px }
+.climb div { position: relative; margin: 0 auto }
+.climber { position: absolute; width: 38px; transform: translate(-50%, -92%) }
+.climber.left { transform: translate(-50%, -92%) scaleX(-1) }
+.climb b { font: 400 22px/1.3 var(--brush) }
+
 .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
 .choices button { background: var(--sheet) }
 .choices [aria-pressed=true] { background: var(--ink); color: var(--paper) }

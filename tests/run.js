@@ -7,6 +7,7 @@ import { askAgain, between, changeMood, excerpt, keepGoing, merge, search, start
 import { MOODS } from '../js/moods.js'
 import { saying, tally, total } from '../js/tea.js'
 import { QUOTES, quoteFor, seated } from '../js/sit.js'
+import { climb, stand } from '../js/climb.js'
 import { chapters, lastTime, opening, sitting } from '../js/story.js'
 import { layOut, makePDF, rows, wrap } from '../js/booklet.js'
 import { days, erase, getPhoto, keep, load, onSaving, putPhotos, save } from '../js/store.js'
@@ -93,6 +94,19 @@ check('too few days to compare says so', !sitting(felt).ready && !sitting(new Ma
 const book = chapters(felt)
 check('a chapter for each week, named for its visitor', book.length === 2 && book[0].name === 'The Week of the One-Eyed Umbrella' && book[1].number === 2 && book[0].lines.map(l => l.date).join() === '2026-12-01,2026-12-03,2026-12-04')
 check('openings end on whole sentences', opening('One. Two is longer! Three?', 10) === 'One.' && opening('no full stop') === 'no full stop' && opening('') === '' && opening('word '.repeat(200)).endsWith('…') && opening('It cost 3.50 today. Then home.', 20) === 'It cost 3.50 today.')
+
+// The climber
+const walk = (list, now) => climb(log(list), now)
+check('no entries, no climber', climb(new Map(), '2026-12-10') === null)
+check('the first entry takes him up', walk([['2026-12-01', 'calm']], '2026-12-01').height === 10)
+check('days in a row push him further', walk([['2026-12-01', 'calm'], ['2026-12-02', 'calm'], ['2026-12-03', 'calm']], '2026-12-03').height === 10 + 8 + 9)
+check('meditating pushes him too', walk([['2026-12-01', 'calm', 'x', [sat(1), sat(2)]]], '2026-12-01').height === 15)
+check('he slides back every day, and never below the gate', walk([['2026-12-01', 'calm']], '2026-12-03').height === 4 && walk([['2026-12-01', 'calm']], '2026-12-31').height === 0)
+check('today can still save the streak, a missed day ends it', walk([['2026-12-01', 'calm'], ['2026-12-02', 'calm']], '2026-12-03').streak === 2 && walk([['2026-12-01', 'calm'], ['2026-12-02', 'calm']], '2026-12-04').streak === 0)
+check('deleting a day moves him', walk([['2026-12-01', 'calm'], ['2026-12-03', 'calm']], '2026-12-03').height < walk([['2026-12-01', 'calm'], ['2026-12-02', 'calm'], ['2026-12-03', 'calm']], '2026-12-03').height)
+const places = [0, 10, 100, 1000, 10000, 1e6].map(height => ({ height, top: Math.round(385 + height * 1.28) })), spots = places.map(stand)
+check('the top always gets further away', places.every((p, i) => p.top > p.height && (!i || p.top - p.height > places[i - 1].top - places[i - 1].height)))
+check('he climbs the painted trail, the mountain grows, and he never arrives', spots.every((s, i) => s.y > .2 && s.y < .91 && s.x > .1 && s.x < .72 && s.size <= 1 && (!i || s.y <= spots[i - 1].y && s.size > spots[i - 1].size)))
 
 // Saving
 const phone = newPhone(), states = []
