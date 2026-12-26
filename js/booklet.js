@@ -3,6 +3,7 @@
 import { longDate, weekday } from './dates.js'
 import { MOODS, painting } from './moods.js'
 import { openLarge } from './photos.js'
+import { tally } from './tea.js'
 
 const PAGE = { w: 396, h: 612 }, SCALE = 2.6 // points, 72 to the inch; about 190 dots per inch on paper
 const EDGE = { x: 44, y: 50 }, WIDTH = PAGE.w - 2 * EDGE.x, FLOOR = PAGE.h - EDGE.y
@@ -54,6 +55,7 @@ export function layOut(days, title, measure) {
     page.push({ kind: 'art', src: painting(day.mood), x: PAGE.w - EDGE.x - 74, y: y - 8, w: 74, h: 74 })
     page.push({ kind: 'text', text: weekday(day.date), x: EDGE.x, y: y + 24, font: `26px ${BRUSH}`, color: INK })
     page.push({ kind: 'text', text: `${longDate(day.date)}  ·  ${MOODS[day.mood]}`, x: EDGE.x, y: y + 42, font: `10px ${BRUSH}`, color: SOFT })
+    if (tally(day.drinks)) page.push({ kind: 'text', text: tally(day.drinks), x: EDGE.x, y: y + 57, font: `10px ${BRUSH}`, color: SOFT })
     y += 70
     rows(day.photos, WIDTH).forEach(row => { room(row.h + 8); row.photos.forEach(p => page.push({ kind: 'photo', ...p, x: EDGE.x + p.x, y })); y += row.h + 8 })
     day.asks.filter(a => a.a.trim()).forEach(a => { room(20 + 2 * LEADING); y += 4; write(a.q, ASK, RED, 17); write(a.a, BODY, INK, LEADING); y += 8 })

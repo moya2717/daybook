@@ -2,6 +2,7 @@
 import { days, getPhoto, keep, putPhotos } from './store.js'
 import { merge } from './journal.js'
 import { MOODS } from './moods.js'
+import { DRINKS } from './tea.js'
 import { calendarDay } from './dates.js'
 import { share } from './share.js'
 import { makeZip, readZip } from './zip.js'
@@ -33,6 +34,7 @@ const picture = p => /^[\w-]+$/.test(p?.id) && p.w > 0 && p.h > 0
 const tidy = d => ({
   date: d.date, mood: d.mood, asks: d.asks.map(a => ({ q: text(a?.q), a: text(a?.a) })), free: text(d.free),
   photos: (Array.isArray(d.photos) ? d.photos : []).filter(picture).map(({ id, w, h }) => ({ id, w, h })),
+  drinks: Object.fromEntries(Object.keys(DRINKS).filter(k => d.drinks?.[k] > 0).map(k => [k, Math.round(d.drinks[k])])),
   createdAt: Number(d.createdAt) || 1, updatedAt: Number(d.updatedAt) || 1,
 })
 

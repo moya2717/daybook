@@ -21,7 +21,7 @@ async function open() {
 export async function load() {
   await open()
   days.clear()
-  for (const day of await request(db.transaction('days').objectStore('days').getAll())) days.set(day.date, { photos: [], ...day })
+  for (const day of await request(db.transaction('days').objectStore('days').getAll())) days.set(day.date, { photos: [], drinks: {}, ...day })
   await sweep()
   navigator.storage?.persist?.()
 }

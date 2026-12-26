@@ -50,6 +50,18 @@ header .arrows { position: absolute; right: 18px; top: 16px }
 .hero h1, .hero p { position: relative; pointer-events: none }
 @keyframes settle { from { opacity: 0; transform: translateY(8px) } }
 
+/* The tea corner */
+.cups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px }
+.cups div { position: relative }
+.cups button { width: 100%; min-height: 44px }
+.cups img { height: 68px; width: auto; margin: 0 auto; transition: transform .15s }
+.cups button:active img { transform: scale(1.12) }
+.cups b { display: block; font: 400 16px/1.3 var(--brush); white-space: nowrap }
+.cups .stamp { position: absolute; top: 2px; left: 6px; min-width: 26px; margin: 0; font-style: normal; text-align: center }
+.cups .less { position: absolute; top: 0; right: 0; width: 40px; font: 400 26px/1 var(--write); color: var(--soft) }
+.master { display: grid; grid-template-columns: 148px minmax(0, 1fr); align-items: center; gap: 10px; margin: 6px 0 0 -10px }
+.master blockquote { font: 400 20px/1.4 var(--brush); text-wrap: balance }
+
 .pictures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
 .pictures:empty { display: none }
 .pictures button { overflow: hidden; border-radius: var(--torn); background: var(--sheet); aspect-ratio: 1 }
@@ -66,8 +78,6 @@ img:not([src]) { visibility: hidden }
 .grow textarea { width: 100%; resize: none; overflow: hidden; border: 0; background: none; border-radius: inherit }
 .grow textarea:focus { outline: none }
 .grow:focus-within { box-shadow: inset 0 -3px 0 -1px var(--red) }
-.first .grow::after, .first textarea { min-height: 150px }
-.free .grow::after, .free textarea { min-height: 200px }
 .free { margin-top: 10px }
 .add { background: var(--sheet); color: var(--ink) }
 ::placeholder { color: var(--soft); opacity: 1 }

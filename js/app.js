@@ -6,6 +6,7 @@ import { MOODS, large, small } from './moods.js'
 import { fill, forget, takeIn } from './photos.js'
 import { makeBooklet } from './booklet.js'
 import { share } from './share.js'
+import { count, DRINKS, saying, tally, total } from './tea.js'
 
 const $ = (selector, root = document) => root.querySelector(selector)
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
@@ -55,11 +56,13 @@ function dayPage(day) {
   return `<header class="hero">${heading()}${arrows()}
       <button class="mood" data-act="change-mood" aria-label="${MOODS[day.mood]}. Change your mood">${large(day.mood)}<b>${MOODS[day.mood]}</b></button></header>
     <section class="page">
+      <div class="cups" id="cups">${cups(day)}</div>
       <div class="pictures" id="pictures">${pictures(day)}</div>
       ${day.asks.map((a, i) => box(i, a.q, a.a)).join('')}
       <button class="next" data-act="keep-going" ${last.a.trim() ? '' : 'hidden'}>Help me keep going</button>
       <button class="quiet" data-act="another" ${last.a.trim() ? 'hidden' : ''}>Ask me something else</button>
       ${box('free', 'Free thought', day.free)}
+      <figure class="master"><img src="art/tea-master.webp" width="600" height="600" alt="An old mountain goat in a robe, holding a cup of tea"><blockquote>${saying(day)}</blockquote></figure>
       <label class="next add" id="adding">Add pictures<input type="file" id="add" accept="image/*" multiple></label>
       <p class="saved" id="saved" role="status">Saved on this phone</p>
       ${remind()}
@@ -69,9 +72,15 @@ function dayPage(day) {
 
 const pictures = day => day.photos.map((p, i) => `<button data-act="look" data-at="${i}" aria-label="Picture ${i + 1}"><img data-photo="${p.id}" data-size="large" width="${p.w}" height="${p.h}" alt=""></button>`).join('')
 
+const cups = day => Object.keys(DRINKS).map(kind => {
+  const n = day.drinks[kind] || 0, name = DRINKS[kind][0]
+  return `<div><button data-act="drink" data-kind="${kind}" data-by="1" aria-label="Add one ${name}. ${count(kind, n)} so far"><img src="art/drink-${kind}.webp" width="240" height="240" alt=""><b>${name[0].toUpperCase() + name.slice(1)}</b>${n ? `<i class="stamp">${n}</i>` : ''}</button>
+    ${n ? `<button class="less" data-act="drink" data-kind="${kind}" data-by="-1" aria-label="Take one ${name} away">−</button>` : ''}</div>`
+}).join('')
+
 // The copy in data-text is what makes the box grow with your words, with no measuring and no jumping.
 const box = (name, question, text) => `<div class="box ${name === 0 ? 'first' : name}"><label for="box-${name}">${esc(question)}</label>
-  <div class="grow" data-text="${esc(text)}"><textarea id="box-${name}" data-box="${name}" rows="2" placeholder="Type, or tap the keyboard’s mic and talk">
+  <div class="grow" data-text="${esc(text)}"><textarea id="box-${name}" data-box="${name}" rows="2" placeholder="${name === 'free' ? 'Anything else, or nothing at all' : 'One line is plenty. Type it or say it'}">
 ${esc(text)}</textarea></div></div>`
 
 const remind = () => changedSince(lastBackup()) >= 7 ? `<div class="note"><p>${plural(changedSince(lastBackup()), 'day')} not backed up yet.</p><button data-act="back-up">Back up</button></div>` : ''
@@ -133,6 +142,7 @@ function month() {
   return `<div class="month"><h2>${monthName(ui.month)}</h2><div class="arrows"><button data-act="month" data-by="-1" aria-label="The month before">${arrow('M15 5 L8 12 L15 19')}</button>
       <button data-act="month" data-by="1" aria-label="The month after" ${ui.month >= calendarDay().slice(0, 7) ? 'disabled' : ''}>${arrow('M9 5 L16 12 L9 19')}</button></div></div>
     <div class="calendar">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => `<i aria-hidden="true">${d}</i>`).join('')}${'<span></span>'.repeat(blanks)}${dates.map(square).join('')}</div>
+    ${tally(total(list)) ? `<p>${tally(total(list))} this month</p>` : ''}
     ${list.length ? '<button class="next" data-act="show" data-view="booklet">Make a booklet</button>' : ''}
     ${list.map(d => entry(d)).join('') || '<p>Nothing written this month. Tap any day to fill it in.</p>'}`
 }
@@ -195,6 +205,12 @@ const actions = {
     const day = days.get(ui.date), mood = el.dataset.mood
     save(day ? changeMood(days, day, mood) : start(days, ui.date, mood))
     openDay(ui.date)
+  },
+  drink: ({ dataset: { kind, by } }) => {
+    const day = days.get(ui.date), n = (day.drinks[kind] || 0) + Number(by)
+    save({ ...day, drinks: { ...day.drinks, [kind]: n } })
+    $('#cups').innerHTML = cups(days.get(ui.date))
+    $(`#cups [data-kind=${kind}]`).focus()
   },
   'change-mood': () => { ui.picking = true; render(); scrollTo(0, 0) },
   'keep-going': () => { const day = keepGoing(days, days.get(ui.date)); ui.skipped = []; save(day); render(); $(`#box-${day.asks.length - 1}`).focus() },

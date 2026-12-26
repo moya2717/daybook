@@ -1,4 +1,4 @@
-Yuji Boku (yuji-boku.woff2), cut down to the letters this app uses: Copyright 2021 The Yuji Project Authors (https://github.com/Kinutafontfactory/Yuji)
+Yuji Boku (yuji-boku.woff2), cut down to the letters this app uses, with its 1 redrawn from its capital I: Copyright 2021 The Yuji Project Authors (https://github.com/Kinutafontfactory/Yuji)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
