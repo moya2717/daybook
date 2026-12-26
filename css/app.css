@@ -1,0 +1,110 @@
+@font-face { font-family: Dela; src: url(../fonts/dela-gothic.woff2) format('woff2'); font-display: swap }
+
+:root { color-scheme: dark; --page: #120e19; --ink: #f6f1fb; --soft: #aca2bb; --field: #241d30; --alarm: #ff8d78; --head: Dela, "Arial Black", system-ui, sans-serif; --bar: calc(58px + env(safe-area-inset-bottom)) }
+
+/* Every mood has its own neon. Small faces sit on the flat color; big ones glow with it in the dark. */
+[data-mood=fired] { --mood: #ff7a1a }
+[data-mood=happy] { --mood: #ffd21f }
+[data-mood=calm] { --mood: #1fdcc0 }
+[data-mood=okay] { --mood: #b9a2ff }
+[data-mood=tired] { --mood: #7679ff }
+[data-mood=stressed] { --mood: #ff4fa0 }
+[data-mood=down] { --mood: #3d97ff }
+[data-mood=anxious] { --mood: #b4ef1f }
+[data-mood=heartbroken] { --mood: #cf4dff }
+[data-mood=angry] { --mood: #ff3b30 }
+.chip, .calendar [data-mood] { background: var(--mood) }
+.moods button { background: radial-gradient(closest-side at 50% 44%, var(--mood) 62%, var(--page)) }
+.hero { background: linear-gradient(transparent 74%, var(--page)), radial-gradient(circle at calc(100% - 112px) calc(100% - 92px), var(--mood) 82px, transparent 190px) }
+.hero h1, .moods b, .hero b { text-shadow: 0 0 14px var(--mood), 0 1px 3px var(--page) }
+
+* { box-sizing: border-box; min-width: 0; margin: 0 }
+html { -webkit-text-size-adjust: 100%; background: var(--page) }
+body { color: var(--ink); background: var(--page); font: 17px/1.5 system-ui, sans-serif; overflow-x: clip }
+#app { max-width: 620px; min-height: 100vh; min-height: 100dvh; margin: 0 auto; padding-bottom: var(--bar); display: flex; flex-direction: column }
+button, input, textarea { font: inherit; color: inherit }
+button { border: 0; background: none; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation }
+button:disabled { opacity: .3; cursor: default }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 2px }
+[hidden] { display: none !important }
+h1 { font: 400 clamp(30px, 9.6vw, 46px)/1.08 var(--head) }
+h2 { font: 400 20px/1.25 var(--head); text-wrap: balance }
+.face { display: block; width: 100%; height: 100% }
+
+header { position: relative; padding: calc(18px + env(safe-area-inset-top)) 18px 0 }
+header > p { font-size: 16px }
+header > .arrows { position: absolute; right: 8px; top: calc(12px + env(safe-area-inset-top)) }
+header h1 { padding-right: 92px }
+.arrows { display: flex }
+.arrows button { width: 44px; height: 48px; display: grid; place-items: center }
+.arrows svg { width: 26px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round }
+
+/* The mood wall */
+.ask-mood { padding-bottom: 16px }
+.ask-mood h2 { margin-top: 14px }
+.late { color: var(--soft); margin-top: 6px }
+.moods { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(118px, 1fr) }
+.moods button { position: relative; overflow: hidden; padding: 10px 8px 34px }
+.moods .face { position: absolute; inset: 10px 8px 34px; width: calc(100% - 16px); height: calc(100% - 44px); overflow: visible; transition: transform .15s }
+.moods button:active .face { transform: scale(1.12) }
+.moods b { position: absolute; left: 14px; bottom: 8px; font: 400 16px/1.2 var(--head) }
+.moods [aria-pressed] { box-shadow: inset 0 0 0 5px var(--ink) }
+
+/* A day */
+.hero { height: calc(286px + env(safe-area-inset-top)); overflow: hidden; flex: none }
+.hero .mood { position: absolute; inset: calc(96px + env(safe-area-inset-top)) 0 0; text-align: left }
+.hero .face { position: absolute; right: -6px; bottom: -16px; width: 236px; height: 217px; overflow: visible; animation: pop .35s cubic-bezier(.3, 1.6, .5, 1) }
+.hero b { position: absolute; left: 18px; bottom: 16px; max-width: 50%; font: 400 22px/1.1 var(--head) }
+@keyframes pop { from { transform: scale(.7) } }
+
+.page { padding: 22px 18px 28px; display: grid; gap: 18px; align-content: start }
+.box { display: grid; gap: 8px }
+.box label { font: 400 20px/1.3 var(--head); text-wrap: balance }
+.grow { display: grid; background: var(--field); border-radius: 14px }
+.grow::after { content: attr(data-text) ' '; visibility: hidden; white-space: pre-wrap }
+.grow::after, .grow textarea { grid-area: 1 / 1; padding: 14px 16px; font: 19px/1.55 ui-serif, Georgia, serif; overflow-wrap: anywhere; min-height: 88px }
+.grow textarea { width: 100%; resize: none; overflow: hidden; border: 0; background: none; border-radius: 14px }
+.free .grow::after, .free textarea { min-height: 220px }
+.box:first-child label { font-size: 26px; line-height: 1.22 }
+.box:first-child textarea, .box:first-child .grow::after { min-height: 150px }
+.box.free { margin-top: 14px }
+.grow:focus-within { box-shadow: 0 0 0 2px var(--mood), 0 0 26px -4px var(--mood) }
+.grow textarea:focus { outline: none }
+.grow textarea::placeholder { color: var(--soft); opacity: 1 }
+
+.next { position: relative; display: grid; place-items: center; min-height: 52px; padding: 8px 20px; border-radius: 14px; background: var(--ink); color: var(--page); font-weight: 650; text-align: center; cursor: pointer }
+.next input { position: absolute; opacity: 0; width: 1px; height: 1px }
+.next:focus-within { outline: 3px solid var(--soft); outline-offset: 2px }
+.quiet { min-height: 44px; justify-self: start; color: var(--soft); text-decoration: underline; text-underline-offset: 4px; text-align: left }
+.erase { margin-top: 12px }
+.saved { color: var(--soft); font-size: 15px }
+.saved.failed { color: var(--alarm); font-weight: 650 }
+.note { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 14px; background: var(--field) }
+.note button { min-height: 44px; padding: 0 16px; font-weight: 650; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap }
+
+.entry { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 14px; align-items: start; text-align: left; overflow-wrap: anywhere }
+.entry b { display: block }
+.chip { height: 60px; padding: 5px; border-radius: 14px; overflow: hidden }
+
+/* Looking back */
+.plain { padding-bottom: 4px }
+.plain input { width: 100%; height: 48px; margin-top: 14px; padding: 0 16px; border: 0; border-radius: 14px; background: var(--field); appearance: none }
+.plain input::placeholder { color: var(--soft); opacity: 1 }
+.month { display: flex; align-items: center; justify-content: space-between }
+.calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: -8px }
+.calendar i { font-style: normal; font-size: 14px; text-align: center; color: var(--soft) }
+.calendar button { aspect-ratio: 1; padding: 3px; overflow: hidden; border-radius: 10px; font-size: 16px }
+.calendar button:not([data-mood]) { background: var(--field) }
+.calendar .now { box-shadow: 0 0 0 3px var(--page), 0 0 0 5px var(--ink) }
+
+nav { position: fixed; inset: auto 0 0; z-index: 1; height: var(--bar); padding-bottom: env(safe-area-inset-bottom); background: var(--page); display: flex; justify-content: center; border-top: 1px solid var(--field) }
+nav button { flex: 0 1 206px; color: var(--soft); font-weight: 600 }
+nav [aria-current=page] { color: var(--ink); box-shadow: inset 0 4px var(--ink) }
+.typing nav { display: none }
+
+#toast { position: fixed; z-index: 2; left: 50%; bottom: calc(var(--bar) + 12px); width: min(calc(100% - 24px), 480px); transform: translate(-50%, 200%); visibility: hidden; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 6px 6px 18px; min-height: 56px; border-radius: 14px; background: var(--ink); color: var(--page); transition: transform .2s, visibility .2s }
+#toast.on { transform: translate(-50%, 0); visibility: visible }
+#toast button { min-height: 44px; padding: 0 16px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px }
+
+@media (min-width: 600px) { .moods { grid-template-columns: repeat(5, minmax(0, 1fr)) } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } }

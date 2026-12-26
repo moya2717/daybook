@@ -1,0 +1,47 @@
+// What the app knows about your days: starting one, reading one, finding one, and bringing two copies together.
+import { freshest, KEEP_GOING, promptsFor } from './questions.js'
+
+// Every question you've been asked, oldest first, with the ones you just waved off at the end.
+const asked = (days, skipped = []) => [...newestFirst(days).reverse().flatMap(day => day.asks.map(a => a.q)), ...skipped]
+
+export const start = (days, date, mood) => ({ date, mood, asks: [{ q: freshest(promptsFor(mood), asked(days)), a: '' }], free: '' })
+
+// Swaps the last question for another, unless you've already answered it.
+export function askAgain(days, day, skipped) {
+  const last = day.asks.at(-1), list = day.asks.length === 1 ? promptsFor(day.mood) : KEEP_GOING
+  return last.a.trim() ? day : { ...day, asks: [...day.asks.slice(0, -1), { q: freshest(list, asked(days, skipped)), a: '' }] }
+}
+export const changeMood = (days, day, mood) => day.asks.length > 1 ? { ...day, mood } : askAgain(days, { ...day, mood }, [])
+export const keepGoing = (days, day) => ({ ...day, asks: [...day.asks, { q: freshest(KEEP_GOING, asked(days)), a: '' }] })
+
+export const written = day => [...day.asks.map(a => a.a), day.free].filter(t => t.trim())
+export const newestFirst = days => [...days.values()].sort((a, b) => b.date.localeCompare(a.date))
+
+const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/[’‘]/g, "'").toLowerCase()
+
+// Finds every word you typed, in any order, with or without accents, in your words and the questions you answered.
+export function search(days, query) {
+  const words = plain(query).split(/\s+/).filter(Boolean)
+  return words.length ? newestFirst(days).filter(day => {
+    const text = plain([...day.asks.filter(a => a.a.trim()).flatMap(a => [a.q, a.a]), day.free].join('\n'))
+    return words.every(w => text.includes(w))
+  }) : []
+}
+
+// The piece of a day to show in a list: the part that matched, or how it begins.
+export function excerpt(day, query = '', length = 140) {
+  const parts = written(day), word = plain(query).split(/\s+/).find(Boolean)
+  const text = ((word && parts.find(p => plain(p).includes(word))) || parts[0] || '').replace(/\s+/g, ' ').trim()
+  const at = word ? Math.max(0, plain(text).indexOf(word) - 40) : 0
+  return (at ? '…' : '') + text.slice(at, at + length) + (text.length > at + length ? '…' : '')
+}
+
+// Two copies of one day. The same entry on both sides: the one changed last wins. Two entries started
+// separately (you wrote on a new phone before restoring): keep the words of both.
+export function merge(mine, theirs) {
+  if (!mine) return theirs
+  const [last, first] = theirs.updatedAt > mine.updatedAt ? [theirs, mine] : [mine, theirs]
+  if (mine.createdAt === theirs.createdAt) return last
+  const has = written(last).join('\n'), missing = [...first.asks.filter(a => a.a.trim() && !has.includes(a.a.trim())).map(a => `${a.q}\n${a.a.trim()}`), first.free.trim()].filter(t => t && !has.includes(t))
+  return missing.length ? { ...last, free: [last.free.trim(), ...missing].filter(Boolean).join('\n\n') } : last
+}

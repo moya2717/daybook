@@ -1,0 +1,21 @@
+// Offline support: the app's own files are kept on the phone, so it opens at once and with no signal.
+// Raise VERSION whenever a file changes, so phones pick up the new one.
+const VERSION = 'daybook-v1'
+
+const FILES = ['./', 'manifest.webmanifest', 'css/app.css', 'fonts/dela-gothic.woff2', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
+  'js/app.js', 'js/backup.js', 'js/dates.js', 'js/faces.js', 'js/journal.js', 'js/questions.js', 'js/store.js']
+
+// Each version installs as a whole, straight from the server, so a phone never mixes old files with new ones.
+self.addEventListener('install', event => event.waitUntil(caches.open(VERSION)
+  .then(cache => cache.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))
+  .then(() => self.skipWaiting())))
+
+// Other apps can share this address, so only this app's own old versions are cleared.
+self.addEventListener('activate', event => event.waitUntil(caches.keys()
+  .then(keys => Promise.all(keys.filter(k => k.startsWith('daybook-') && k !== VERSION).map(k => caches.delete(k))))
+  .then(() => self.clients.claim())))
+
+self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET' || new URL(event.request.url).origin !== location.origin) return
+  event.respondWith(caches.open(VERSION).then(cache => cache.match(event.request, { ignoreSearch: true })).then(hit => hit || fetch(event.request)))
+})
