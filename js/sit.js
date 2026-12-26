@@ -3,7 +3,7 @@ export const LENGTHS = [3, 5, 10, 15, 20, 30]
 
 export const seated = days => {
   const sits = days.flatMap(day => day.sits), minutes = sits.reduce((n, s) => n + s.minutes, 0)
-  return sits.length ? `${sits.length} ${sits.length === 1 ? 'sitting' : 'sittings'}, ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}` : ''
+  return sits.length ? `${sits.length} ${sits.length === 1 ? 'meditation' : 'meditations'}, ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}` : ''
 }
 
 // A bronze bell, made from scratch so there's no recording to load: a few tones that don't quite agree, each in a

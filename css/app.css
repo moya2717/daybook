@@ -73,7 +73,7 @@ cite { font-style: normal; font-size: 15px; color: var(--soft); margin-top: 4px 
 .enso { position: relative; width: min(82vw, 380px); display: grid; place-items: center }
 .enso > * { grid-area: 1 / 1 }
 .enso img:first-child { opacity: .09 }
-.enso img:nth-last-child(2) { opacity: 1; -webkit-mask: conic-gradient(from 204deg, #000 calc(var(--done) * 360deg), transparent 0); mask: conic-gradient(from 204deg, #000 calc(var(--done) * 360deg), transparent 0) }
+.enso img:nth-last-child(2) { opacity: 1; -webkit-mask: conic-gradient(from 204deg, #000 calc(var(--done) * 370deg - 10deg), transparent calc(var(--done) * 370deg)); mask: conic-gradient(from 204deg, #000 calc(var(--done) * 370deg - 10deg), transparent calc(var(--done) * 370deg)) }
 .enso p { font: 400 26px/1.2 var(--brush); animation: breathe 10s ease-in-out infinite }
 .sitting blockquote { font: 400 23px/1.45 var(--brush); text-wrap: balance; max-width: 440px; animation: settle 2s ease-out }
 .sitting cite { font: 16px/1.4 var(--write); margin-top: 10px }

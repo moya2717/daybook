@@ -68,16 +68,16 @@ function dayPage(day) {
       <label class="next add" id="adding">Add pictures<input type="file" id="add" accept="image/*" multiple></label>
       ${echo(day)}
       <figure class="master"><img src="${art["tea-master.webp"]}" width="600" height="600" alt="An old mountain goat in a robe, holding a cup of tea"><blockquote>${saying(day)}</blockquote></figure>
-      ${ui.date === today() ? '<button class="next add" data-act="sit">Sit quietly for a while</button>' : ''}
+      ${ui.date === today() ? '<button class="next add" data-act="sit">Meditate for a while</button>' : ''}
       ${day.sits.map(sitting).join('')}
       <p class="saved" id="saved" role="status">Saved on this phone</p>
       ${remind()}
-      <button class="quiet erase" data-act="erase">Erase this day</button>
+      <button class="quiet erase" data-act="ask-erase">Delete this entry</button>
     </section>`
 }
 
 const minutes = n => plural(n, 'minute')
-const sitting = s => `<figure class="sat"><img src="${art["enso.webp"]}" width="640" height="640" alt=""><figcaption><b>Sat for ${minutes(s.minutes)}</b><q>${esc(s.quote)}</q><cite>${esc(s.by)}</cite></figcaption></figure>`
+const sitting = s => `<figure class="sat"><img src="${art["enso.webp"]}" width="640" height="640" alt=""><figcaption><b>Meditated for ${minutes(s.minutes)}</b><q>${esc(s.quote)}</q><cite>${esc(s.by)}</cite></figcaption></figure>`
 
 // The last time you felt this.
 function echo(day) {
@@ -122,6 +122,7 @@ async function addPictures(input) {
   const date = ui.date, files = [...input.files]
   $('#adding').firstChild.textContent = files.length === 1 ? 'Adding your picture…' : `Adding ${files.length} pictures…`
   let missed = 0
+  document.body.classList.add('busy')
   for (const file of files) {
     try {
       const { w, h, ...photo } = await takeIn(file)
@@ -137,6 +138,7 @@ async function addPictures(input) {
     if (!document.body.classList.contains('typing')) $('#pictures').scrollIntoView({ block: 'center' })
   }
   input.value = ''
+  document.body.classList.remove('busy')
   if (missed) toast(`${plural(missed, 'picture')} couldn’t be added. Your phone may be full, or that kind of picture won’t open here.`)
 }
 
@@ -294,11 +296,16 @@ const actions = {
     save(askAgain(days, day, ui.skipped))
     render()
   },
+  'ask-erase': () => {
+    const day = days.get(ui.date), more = [day.photos.length && 'its pictures', tally(day.drinks) && 'its drink counts', day.sits.length && 'its meditation'].filter(Boolean)
+    sheet(`<h2>Are you sure?</h2><p>This deletes ${shortDate(day.date)}: your words${more.length ? ', ' + more.join(', ') : ''} and the mood. Backups you’ve already saved still have it.</p><button class="next" data-act="erase">Delete it</button><button class="quiet" data-act="close" autofocus>Keep it</button>`)
+  },
   erase: () => {
     const day = days.get(ui.date)
+    actions.close()
     erase(day.date)
     openDay(day.date)
-    toast(`${weekday(day.date)} is erased.`, () => { keep([day]); openDay(day.date) })
+    toast(`${shortDate(day.date)} is deleted.`, () => { keep([day]); openDay(day.date) })
   },
   look: el => {
     const photo = days.get(ui.date).photos[el.dataset.at]
@@ -339,7 +346,7 @@ const actions = {
       if (at) { toast('Backup saved.'); render() }
     } catch { toast('Couldn’t open the share sheet. Try once more.') }
   },
-  sit: () => sheet(`<h2>How long will you sit?</h2><p>A bell rings when you begin and when you’re done. Keep the app open.</p><div class="choices">${LENGTHS.map(n => `<button data-act="begin" data-minutes="${n}" aria-label="${n} minutes">${n}</button>`).join('')}</div><button class="quiet" data-act="close">Not now</button>`, 'lengths'),
+  sit: () => sheet(`<h2>How many minutes?</h2><p>A bell rings when you begin and when you’re done. Keep the app open.</p><div class="choices">${LENGTHS.map(n => `<button data-act="begin" data-minutes="${n}" aria-label="${n} minutes">${n}</button>`).join('')}</div><button class="quiet" data-act="close">Not now</button>`, 'lengths'),
   begin: el => { actions.close(); beginSitting(Number(el.dataset.minutes)) },
   'end-sit': () => finishSitting(Math.floor((Date.now() - sit.start) / 60000)),
   close: () => $('#sheet').close(),
