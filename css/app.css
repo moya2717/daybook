@@ -64,6 +64,7 @@ header .arrows { position: absolute; right: 18px; top: 16px }
 
 /* Sitting quietly */
 .sat { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 14px; align-items: start }
+.sat figcaption { display: block; text-align: left }
 .sat b, .sat q, cite { display: block }
 .sat b { font: 400 19px/1.3 var(--brush) }
 cite { font-style: normal; font-size: 15px; color: var(--soft); margin-top: 4px }
@@ -89,9 +90,6 @@ cite { font-style: normal; font-size: 15px; color: var(--soft); margin-top: 4px 
 .chapter p { color: var(--soft) }
 .group { display: grid; gap: 4px }
 .group > b { font: 400 20px/1.3 var(--brush) }
-.group div { display: flex; flex-wrap: wrap; gap: 6px 14px }
-.group span { display: flex; align-items: center; gap: 4px; font: 400 20px/1 var(--brush) }
-.group img { width: 56px }
 
 .pictures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
 .pictures:empty { display: none }
@@ -137,11 +135,21 @@ label:focus-within:has(input[type=file]) { outline: 2px solid var(--red); outlin
 .entry b { display: block; font: 400 19px/1.3 var(--brush) }
 .entry [data-photo] { width: 74px; height: 74px; object-fit: cover; border-radius: var(--torn) }
 
-.climb { display: grid; gap: 6px }
-.climb div { position: relative; margin: 0 auto }
+/* Your numbers */
+.climb div { position: relative; margin: -6px auto 0 }
 .climber { position: absolute; width: 38px; transform: translate(-50%, -92%) }
 .climber.left { transform: translate(-50%, -92%) scaleX(-1) }
-.climb b { font: 400 22px/1.3 var(--brush) }
+figcaption { display: grid; justify-items: center; text-align: center }
+.climb b { font: 400 28px/1.3 var(--brush) }
+summary { min-height: 44px; align-content: center; list-style: none; color: var(--soft); text-decoration: underline; text-underline-offset: 4px; cursor: pointer }
+summary::-webkit-details-marker { display: none }
+.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 16px 8px; text-align: center; line-height: 1.3 }
+.figures img { height: 68px; width: auto; margin: 0 auto }
+.figures b { display: block; font: 400 34px/1.15 var(--brush) }
+.figures small { display: block; font-size: 15px; color: var(--soft) }
+.tallied { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px }
+.tallied span { display: flex; align-items: center; justify-content: center; gap: 6px; font: 400 22px/1 var(--brush) }
+.tallied img { width: 56px }
 
 .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
 .choices button { background: var(--sheet) }

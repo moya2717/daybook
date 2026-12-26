@@ -8,16 +8,16 @@ import { fill, forget, takeIn } from './photos.js'
 import { makeBooklet } from './booklet.js'
 import { climb, RULES, stand } from './climb.js'
 import { share } from './share.js'
-import { LENGTHS, quoteFor, ring, seated, wakeBell } from './sit.js'
-import { chapters, ENOUGH, lastTime, sitting as compare } from './story.js'
+import { LENGTHS, quoteFor, ring, wakeBell } from './sit.js'
+import { chapters, ENOUGH, lastTime, often, sitting as compare } from './story.js'
 import { count, DRINKS, saying, tally, total } from './tea.js'
 
 const $ = (selector, root = document) => root.querySelector(selector)
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
 const plural = (n, one, many = one + 's') => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
 
-// Where you are: which screen, which day, the questions you waved off, and which month you're looking back on.
-const ui = { view: 'day', date: today(), opened: today(), skipped: [], picking: false, month: today().slice(0, 7), chapter: -1, query: '', book: period('month', today()) }
+// Where you are: which screen, which day, the questions you waved off, and which page and month you're looking back on.
+const ui = { view: 'day', date: today(), opened: today(), skipped: [], picking: false, tab: 'days', month: today().slice(0, 7), chapter: -1, query: '', book: period('month', today()) }
 
 function show(view, change = {}) {
   Object.assign(ui, { view, picking: false }, change)
@@ -30,7 +30,7 @@ const openDay = date => show('day', { date, skipped: [] })
 
 function render() {
   const day = days.get(ui.date)
-  $('#app').innerHTML = ui.view === 'back' ? lookBack() : ui.view === 'booklet' ? booklet() : ui.view === 'story' ? story() : ui.view === 'safe' ? keepSafe() : day && !ui.picking ? dayPage(day) : moodPage(day)
+  $('#app').innerHTML = ui.view === 'back' ? lookBack() : ui.view === 'booklet' ? booklet() : ui.view === 'safe' ? keepSafe() : day && !ui.picking ? dayPage(day) : moodPage(day)
   fill($('#app'))
   const at = ui.view === 'safe' || ui.view === 'day' && ui.date === today() ? ui.view : 'back'
   document.querySelectorAll('nav [data-act]').forEach(b => b.setAttribute('aria-current', b.dataset.view === at ? 'page' : 'false'))
@@ -181,36 +181,59 @@ function finishSitting(length) {
 
 // ---------- Looking back ----------
 
+// Three pages under one painting: every day, your numbers, and your story.
+const TABS = { days: ['Days', everyDay], numbers: ['Numbers', numbers], story: ['Story', story] }
+
 function lookBack() {
   return `<header><h1>Look back</h1><p>${plural(days.size, 'day')} written</p></header>${garden('back')}
-    <section class="page"><input type="search" id="search" placeholder="Search your days" aria-label="Search your days" autocomplete="off" value="${esc(ui.query)}">
-      <div class="page" id="found">${results()}</div></section>`
+    <section class="page"><div class="choices">${Object.keys(TABS).map(t => `<button data-act="tab" data-tab="${t}" aria-pressed="${ui.tab === t}">${TABS[t][0]}</button>`).join('')}</div>
+      ${TABS[ui.tab][1]()}</section>`
+}
+
+function everyDay() {
+  return `<input type="search" id="search" placeholder="Search your days" aria-label="Search your days" autocomplete="off" value="${esc(ui.query)}">
+    <div class="page" id="found">${results()}</div>`
 }
 
 const results = () => ui.query.trim() ? found(search(days, ui.query)) : month()
 const found = list => list.length ? `<p>${plural(list.length, 'day')} found</p>${list.slice(0, 100).map(d => entry(d, ui.query)).join('')}${list.length > 100 ? '<p>Showing the newest 100. Add a word to narrow it down.</p>' : ''}` : `<p>Nothing mentions “${esc(ui.query.trim())}”.</p>`
 
+const written = () => newestFirst(days).filter(d => d.date.startsWith(ui.month))
+const monthBar = () => `<div class="month"><h2>${monthName(ui.month)}</h2><div class="arrows"><button data-act="month" data-by="-1" aria-label="The month before">${arrow('M15 5 L8 12 L15 19')}</button>
+  <button data-act="month" data-by="1" aria-label="The month after" ${ui.month >= calendarDay().slice(0, 7) ? 'disabled' : ''}>${arrow('M9 5 L16 12 L9 19')}</button></div></div>`
+
 function month() {
   const first = ui.month + '-01', blanks = parse(first).getDay(), count = parse(addMonths(ui.month, 1) + '-01').getTime() - 1
-  const dates = Array.from({ length: new Date(count).getDate() }, (_, i) => addDays(first, i)), list = newestFirst(days).filter(d => d.date.startsWith(ui.month))
-  return `<div class="month"><h2>${monthName(ui.month)}</h2><div class="arrows"><button data-act="month" data-by="-1" aria-label="The month before">${arrow('M15 5 L8 12 L15 19')}</button>
-      <button data-act="month" data-by="1" aria-label="The month after" ${ui.month >= calendarDay().slice(0, 7) ? 'disabled' : ''}>${arrow('M9 5 L16 12 L9 19')}</button></div></div>
+  const dates = Array.from({ length: new Date(count).getDate() }, (_, i) => addDays(first, i))
+  return `${monthBar()}
     <div class="calendar">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => `<i aria-hidden="true">${d}</i>`).join('')}${'<span></span>'.repeat(blanks)}${dates.map(square).join('')}</div>
-    ${[tally(total(list)), seated(list)].filter(Boolean).map(line => `<p>${line} this month</p>`).join('')}
-    ${ui.month === today().slice(0, 7) ? mountain() : ''}
-    ${list.length ? '<button class="next" data-act="read" data-to="-1">Read your story</button><button class="next add" data-act="show" data-view="booklet">Make a booklet</button>' : ''}
-    ${list.map(d => entry(d)).join('') || '<p>Nothing written this month. Tap any day to fill it in.</p>'}`
+    ${written().map(d => entry(d)).join('') || '<p>Nothing written this month. Tap any day to fill it in.</p>'}`
 }
+
+// ---------- Your numbers ----------
+
+function numbers() {
+  if (!days.size) return '<p>Write your first day and your numbers start here.</p>'
+  const list = written(), drinks = total(list), sat = list.flatMap(d => d.sits)
+  const figure = (picture, n, name, more = '') => n ? `<div><img src="${art[picture + ".webp"]}" width="240" height="240" alt=""><b>${n}</b>${name}${more && `<small>${more}</small>`}</div>` : ''
+  const name = kind => DRINKS[kind][drinks[kind] === 1 ? 0 : 1]
+  return `${mountain()}${monthBar()}
+    ${list.length ? `<div class="figures">${figure('pages', list.length, list.length === 1 ? 'day' : 'days')}${figure('enso', sat.length, sat.length === 1 ? 'meditation' : 'meditations', minutes(sat.reduce((n, s) => n + s.minutes, 0)))}${Object.keys(DRINKS).map(kind => figure('drink-' + kind, drinks[kind], name(kind))).join('')}</div>
+      <h2>Your moods</h2>${tallied(often(list))}` : '<p>Nothing written this month.</p>'}
+    ${mind()}`
+}
+
+const tallied = moods => `<div class="tallied">${moods.map(m => `<span>${small(m.mood)}${m.n}</span>`).join('')}</div>`
 
 // The climber who never gets to the top.
 function mountain() {
   const now = climb(days, today())
   if (!now) return ''
   const { height, streak, change, top } = now, { x, y, left, size } = stand(now), n = step => step.toLocaleString('en-US')
-  const lately = days.has(today()) ? (change > 0 ? `Up ${change} today.` : '') : change < 0 ? `He slid back ${-change} overnight. Today’s entry takes him up again.` : 'Today’s entry takes him up.'
-  return `<figure class="climb"><div style="width: ${size * 100}%"><img src="${art["mountain.webp"]}" width="900" height="900" alt="A small traveler on a mountain trail, ${n(height)} steps up"><img class="climber${left ? ' left' : ''}" src="${art["climber.webp"]}" alt="" style="left: ${x * 100}%; top: ${y * 100}%"></div>
-    <figcaption><b>${n(height)} steps up</b><p>The top is at ${n(top)}, and it grows as he climbs. ${lately}${streak > 1 ? ` ${streak} days in a row.` : ''}</p>
-    <p class="late">An entry is ${RULES.entry} steps, each day in a row adds one more, up to ${RULES.streak}, and meditating adds ${RULES.meditation}. Every night he slides back ${RULES.slide}.</p></figcaption></figure>`
+  const lately = days.has(today()) ? change > 0 && `Up ${change} today.` : change < 0 && `He slid back ${-change} overnight.`
+  return `<figure class="climb"><div style="width: ${size * 100}%"><img src="${art["mountain.webp"]}" width="900" height="900" alt="A small traveler on a mountain trail"><img class="climber${left ? ' left' : ''}" src="${art["climber.webp"]}" alt="" style="left: ${x * 100}%; top: ${y * 100}%"></div>
+    <figcaption><b>${n(height)} steps up</b><p>${[lately, streak > 1 && `${streak} days in a row.`].filter(Boolean).join(' ')}</p>
+    <details><summary>How he climbs</summary><p>An entry takes him ${RULES.entry} steps up. Each day in a row adds one more, up to ${RULES.streak}, and meditating adds ${RULES.meditation}. Every night he slides back ${RULES.slide}. The top is at ${n(top)} now, and it grows as he climbs.</p></details></figcaption></figure>`
 }
 
 function square(date) {
@@ -221,22 +244,20 @@ function square(date) {
 // ---------- Your story ----------
 
 function story() {
-  const all = chapters(days), c = all.at(ui.chapter), at = c.number - 1
-  return `<header><h1>Your story</h1><p>${plural(all.length, 'chapter')} so far, in your own words</p></header>
-    <section class="page">
-      <div class="month"><p>Chapter ${c.number}<br>${c.dates}</p><div class="arrows"><button data-act="read" data-to="${at - 1}" aria-label="The chapter before" ${at ? '' : 'disabled'}>${arrow('M15 5 L8 12 L15 19')}</button>
-        <button data-act="read" data-to="${at + 1}" aria-label="The next chapter" ${at < all.length - 1 ? '' : 'disabled'}>${arrow('M9 5 L16 12 L9 19')}</button></div></div>
-      <article class="chapter">${large(c.mood)}<h2>${c.name}</h2>
-        ${c.lines.map(l => `<button data-act="day" data-date="${l.date}"><b>${weekday(l.date)}, ${MOODS[l.mood].toLowerCase()}.</b> ${esc(l.text)}</button>`).join('')}
-        ${c.count ? `<p>${c.count}.</p>` : ''}</article>
-      ${mind()}
-    </section>`
+  const all = chapters(days), c = all.at(ui.chapter), at = all.length && c.number - 1
+  if (!c) return '<p>Write your first day and your story starts here.</p>'
+  return `<div class="month"><p>Chapter ${c.number} of ${all.length}<br>${c.dates}</p><div class="arrows"><button data-act="read" data-to="${at - 1}" aria-label="The chapter before" ${at ? '' : 'disabled'}>${arrow('M15 5 L8 12 L15 19')}</button>
+      <button data-act="read" data-to="${at + 1}" aria-label="The next chapter" ${at < all.length - 1 ? '' : 'disabled'}>${arrow('M9 5 L16 12 L9 19')}</button></div></div>
+    <article class="chapter">${large(c.mood)}<h2>${c.name}</h2>
+      ${c.lines.map(l => `<button data-act="day" data-date="${l.date}"><b>${weekday(l.date)}, ${MOODS[l.mood].toLowerCase()}.</b> ${esc(l.text)}</button>`).join('')}
+      ${c.count ? `<p>${c.count}.</p>` : ''}</article>
+    <button class="next add" data-act="show" data-view="booklet">Make a booklet</button>`
 }
 
 function mind() {
   const { sat, not, ready } = compare(days)
   if (!sat.days) return ''
-  const group = (name, g) => `<div class="group"><b>${name}</b><p>${g.lighter} of ${g.days} were happy, calm, okay or fired up</p><div>${g.often.map(m => `<span>${small(m.mood)}${m.n}</span>`).join('')}</div></div>`
+  const group = (name, g) => `<div class="group"><b>${name}</b><p>${g.lighter} of ${g.days} were happy, calm, okay or fired up</p>${tallied(g.often)}</div>`
   return `<h2>Meditation and your moods</h2>${ready ? `${group('Days you meditated', sat)}${group('Days you didn’t', not)}<p class="late">This counts what happened on the same day. It can’t say which one led to the other.</p>`
     : `<p>So far you’ve meditated on ${plural(sat.days, 'day')} and not on ${not.days}. With ${ENOUGH} of each, you’ll see your moods side by side here.</p>`}`
 }
@@ -289,7 +310,8 @@ async function restoreFrom(input) {
 const actions = {
   show: el => el.dataset.view === 'day' ? openDay(today()) : show(el.dataset.view, { query: '', book: period(ui.book.kind, ui.month === today().slice(0, 7) ? today() : ui.month + '-01') }),
   day: el => openDay(el.dataset.date),
-  month: el => { ui.month = addMonths(ui.month, Number(el.dataset.by)); $('#found').innerHTML = results(); fill($('#found')) },
+  tab: el => { Object.assign(ui, { tab: el.dataset.tab, chapter: -1, query: '' }); render(); $(`[data-tab=${ui.tab}]`).focus({ preventScroll: true }) },
+  month: el => { ui.month = addMonths(ui.month, Number(el.dataset.by)); render() },
   mood: el => {
     const day = days.get(ui.date), mood = el.dataset.mood
     save(day ? changeMood(days, day, mood) : start(days, ui.date, mood))
@@ -331,7 +353,7 @@ const actions = {
     render()
     toast('Picture removed.', () => { save({ ...days.get(day.date), photos: day.photos }); openDay(day.date) })
   },
-  read: el => show('story', { chapter: Number(el.dataset.to) }),
+  read: el => { ui.chapter = Number(el.dataset.to); render() },
   kind: el => { ui.book = period(el.dataset.kind, ui.book.to < today() ? ui.book.to : today()); render() },
   turn: el => { ui.book = period(ui.book.kind, el.dataset.to); render() },
   make: async el => {
