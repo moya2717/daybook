@@ -43,8 +43,8 @@ export function layOut(days, title, measure) {
   let page, y
   const turn = () => { page = []; pages.push(page); y = EDGE.y }
   const room = h => { if (y + h > FLOOR && page.length) turn() }
-  const write = (text, font, color, leading) => wrap(text.trim(), WIDTH, t => measure(t, font)).forEach(line => {
-    room(leading); y += leading
+  const write = (text, font, color, leading) => wrap(text.trim(), WIDTH, t => measure(t, font)).forEach((line, i, lines) => {
+    room(i === lines.length - 2 ? 2 * leading : leading); y += leading // the last line never lands on a page alone
     if (line) page.push({ kind: 'text', text: line, x: EDGE.x, y, font, color })
   })
   turn()
@@ -73,7 +73,7 @@ async function paint(ctx, items, number) {
     else if (i.kind === 'art') ctx.drawImage(await picture(i.src), i.x, i.y, i.w, i.h)
     else if (i.kind === 'photo') { const img = await openLarge(i.id).catch(() => null); if (img) ctx.drawImage(img, i.x, i.y, i.w, i.h) }
     else {
-      ctx.drawImage(await picture('art/garden-today.webp'), -190, 250, 603, 362)
+      ctx.drawImage(await picture('art/garden-today.webp'), -158, 250, 603, 362)
       put(i.title, PAGE.w / 2, 150, `${i.title.length > 16 ? 22 : 38}px ${BRUSH}`, INK, 'center')
       put(i.note, PAGE.w / 2, 178, `13px ${BRUSH}`, SOFT, 'center')
     }

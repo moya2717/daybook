@@ -60,7 +60,7 @@ function dayPage(day) {
       <button class="next" data-act="keep-going" ${last.a.trim() ? '' : 'hidden'}>Help me keep going</button>
       <button class="quiet" data-act="another" ${last.a.trim() ? 'hidden' : ''}>Ask me something else</button>
       ${box('free', 'Free thought', day.free)}
-      <label class="quiet" id="adding">Add pictures<input type="file" id="add" accept="image/*" multiple></label>
+      <label class="next add" id="adding">Add pictures<input type="file" id="add" accept="image/*" multiple></label>
       <p class="saved" id="saved" role="status">Saved on this phone</p>
       ${remind()}
       <button class="quiet erase" data-act="erase">Erase this day</button>
@@ -212,7 +212,7 @@ const actions = {
   },
   look: el => {
     const photo = days.get(ui.date).photos[el.dataset.at]
-    sheet(`<img data-photo="${photo.id}" data-size="large" alt=""><div class="sheet-row"><button data-act="remove" data-id="${photo.id}">Remove</button><button data-act="close">Close</button></div>`, 'viewer')
+    sheet(`<img data-photo="${photo.id}" data-size="large" alt=""><div class="sheet-row"><button data-act="remove" data-id="${photo.id}">Remove</button><button data-act="close" autofocus>Close</button></div>`, 'viewer')
   },
   remove: el => {
     const day = days.get(ui.date)
