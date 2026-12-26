@@ -106,7 +106,7 @@ check('today can still save the streak, a missed day ends it', walk([['2026-12-0
 check('deleting a day moves him', walk([['2026-12-01', 'calm'], ['2026-12-03', 'calm']], '2026-12-03').height < walk([['2026-12-01', 'calm'], ['2026-12-02', 'calm'], ['2026-12-03', 'calm']], '2026-12-03').height)
 const places = [0, 10, 100, 1000, 10000, 1e6].map(height => ({ height, top: Math.round(385 + height * 1.28) })), spots = places.map(stand)
 check('the top always gets further away', places.every((p, i) => p.top > p.height && (!i || p.top - p.height > places[i - 1].top - places[i - 1].height)))
-check('he climbs the painted trail, the mountain grows, and he never arrives', spots.every((s, i) => s.y > .2 && s.y < .91 && s.x > .1 && s.x < .72 && s.size <= 1 && (!i || s.y <= spots[i - 1].y && s.size > spots[i - 1].size)))
+check('he climbs the painted trail, the mountain grows, and he never arrives', spots.every((s, i) => s.y > 200 && s.y < 910 && s.x > 100 && s.x < 720 && s.size <= 1 && (!i || s.y <= spots[i - 1].y && s.size > spots[i - 1].size)))
 
 // Saving
 const phone = newPhone(), states = []
@@ -189,6 +189,9 @@ check('the PDF points at the right places', [...pdf.matchAll(/(\d{10}) 00000 n/g
 const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8')
 const listed = new Function('self', `${sw.slice(0, sw.indexOf('// Each version'))}; return FILES`)({}).slice(1), folder = f => readdirSync(new URL(`../${f}`, import.meta.url)).filter(n => !n.endsWith('.txt')).map(n => `${f}/${n}`)
 check('works offline', ['js', 'art', 'css', 'fonts', 'icons'].flatMap(folder).every(f => listed.includes(f)) && listed.every(f => existsSync(new URL('../' + f, import.meta.url))))
+
+// The page's own security rule refuses inline styles, so one would quietly do nothing.
+check('no inline styles', folder('js').every(f => !readFileSync(new URL('../' + f, import.meta.url), 'utf8').includes(' style=')))
 
 console.log(`${passed} passed, ${failed} failed`)
 process.exitCode = failed ? 1 : 0

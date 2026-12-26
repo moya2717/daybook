@@ -24,9 +24,9 @@ const TRAIL = [[150, 905], [330, 868], [560, 842], [700, 795], [610, 738], [430,
 const LEGS = TRAIL.slice(1).map((to, i) => ({ from: TRAIL[i], to, length: Math.hypot(to[0] - TRAIL[i][0], to[1] - TRAIL[i][1]) }))
 const LENGTH = LEGS.reduce((n, leg) => n + leg.length, 0)
 
-// Where he is on the picture, which way he's walking, and how big the mountain has grown: all shares of 1.
+// Where he is on the picture, which way he's walking, and how much of the page the mountain has grown to fill.
 export function stand({ height, top }) {
   let left = height / top * LENGTH
   const leg = LEGS.find(l => l.length >= left || (left -= l.length, false)), part = left / leg.length
-  return { x: (leg.from[0] + (leg.to[0] - leg.from[0]) * part) / 1000, y: (leg.from[1] + (leg.to[1] - leg.from[1]) * part) / 1000, left: leg.to[0] < leg.from[0], size: .62 + .38 * height / (height + 400) }
+  return { x: leg.from[0] + (leg.to[0] - leg.from[0]) * part, y: leg.from[1] + (leg.to[1] - leg.from[1]) * part, left: leg.to[0] < leg.from[0], size: .62 + .38 * height / (height + 400) }
 }
