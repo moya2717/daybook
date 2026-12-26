@@ -1,3 +1,4 @@
+import { art } from './art.js'
 // Your days as a small book: a PDF made on the phone, half-letter pages, so it reads well on a screen and prints two
 // pages to a sheet. Each page is painted on a canvas and stored as a picture, so it looks the same everywhere.
 import { longDate, weekday } from './dates.js'
@@ -60,6 +61,7 @@ export function layOut(days, title, measure) {
     rows(day.photos, WIDTH).forEach(row => { room(row.h + 8); row.photos.forEach(p => page.push({ kind: 'photo', ...p, x: EDGE.x + p.x, y })); y += row.h + 8 })
     day.asks.filter(a => a.a.trim()).forEach(a => { room(20 + 2 * LEADING); y += 4; write(a.q, ASK, RED, 17); write(a.a, BODY, INK, LEADING); y += 8 })
     if (day.free.trim()) { y += 4; write(day.free, BODY, INK, LEADING); y += 8 }
+    day.sits.forEach(s => { room(20 + 2 * LEADING); y += 4; write(`Sat for ${s.minutes} ${s.minutes === 1 ? 'minute' : 'minutes'}`, ASK, RED, 17); write(`“${s.quote}”`, BODY, INK, LEADING); write(s.by, `10px ${BRUSH}`, SOFT, 15); y += 8 })
   })
   return pages
 }
@@ -75,7 +77,7 @@ async function paint(ctx, items, number) {
     else if (i.kind === 'art') ctx.drawImage(await picture(i.src), i.x, i.y, i.w, i.h)
     else if (i.kind === 'photo') { const img = await openLarge(i.id).catch(() => null); if (img) ctx.drawImage(img, i.x, i.y, i.w, i.h) }
     else {
-      ctx.drawImage(await picture('art/garden-today.webp'), -158, 250, 603, 362)
+      ctx.drawImage(await picture(art['garden-today.webp']), -158, 250, 603, 362)
       put(i.title, PAGE.w / 2, 150, `${i.title.length > 16 ? 22 : 38}px ${BRUSH}`, INK, 'center')
       put(i.note, PAGE.w / 2, 178, `13px ${BRUSH}`, SOFT, 'center')
     }
