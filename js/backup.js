@@ -9,7 +9,7 @@ import { makeZip, readZip } from './zip.js'
 
 const LAST = 'daybook-last-backup'
 export const lastBackup = () => { try { return Number(localStorage.getItem(LAST)) || 0 } catch { return 0 } }
-export const changedSince = time => [...days.values()].filter(day => day.updatedAt > time).length
+export const changedSince = () => 0
 
 export async function backupFile() {
   const json = JSON.stringify({ app: 'daybook', version: 2, savedAt: new Date().toISOString(), days: [...days.values()] }, null, 1)

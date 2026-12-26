@@ -200,7 +200,7 @@ function month() {
 
 function square(date) {
   const day = days.get(date), number = Number(date.slice(8)), label = `${shortDate(date)}${day ? ', ' + MOODS[day.mood] : ''}${day?.sits.length ? ', meditated' : ''}`
-  return `<button data-act="day" data-date="${date}" aria-label="${label}" ${day ? 'data-day' : ''} ${date > calendarDay() ? 'disabled' : ''} ${date === today() ? 'class="now"' : ''}>${day ? small(day.mood) : number}${day?.sits.length ? '<img class="ring" src="${art["enso.webp"]}" alt="">' : ''}</button>`
+  return `<button data-act="day" data-date="${date}" aria-label="${label}" ${day ? 'data-day' : ''} ${date > calendarDay() ? 'disabled' : ''} ${date === today() ? 'class="now"' : ''}>${day ? small(day.mood) : number}${day?.sits.length ? `<img class="ring" src="${art["enso.webp"]}" alt="">` : ''}</button>`
 }
 
 // ---------- Your story ----------
@@ -401,5 +401,4 @@ document.addEventListener('visibilitychange', () => {
 
 try { await load(); openDay(today()) }
 catch { $('#app').innerHTML = '<section class="page"><h1>Daybook can’t open its storage</h1><p>Private browsing can cause this. Close the app fully and open it again. Nothing has been erased.</p></section>' }
-
 

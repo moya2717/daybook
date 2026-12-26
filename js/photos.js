@@ -1,3 +1,4 @@
+import { art } from './art.js'
 // Pictures: made smaller on the way in, and shown from the phone's own storage.
 import { getPhoto } from './store.js'
 
@@ -26,7 +27,14 @@ export async function takeIn(file) {
   return { id: crypto.randomUUID(), large: large.blob, small: small.blob, w: large.w, h: large.h }
 }
 
-export const openLarge = async id => open((await getPhoto(id)).large)
+const sample = id => ['hills', 'coffee', 'lights'].includes(id)
+export async function openLarge(id) {
+  if (!sample(id)) return open((await getPhoto(id)).large)
+  const img = new Image()
+  img.src = art[id + '.jpg']
+  await img.decode()
+  return img
+}
 
 const shown = new Map() // address by picture and size, until you move to another page
 export function forget() { shown.forEach(url => URL.revokeObjectURL(url)); shown.clear() }
@@ -35,6 +43,7 @@ export function forget() { shown.forEach(url => URL.revokeObjectURL(url)); shown
 export function fill(root) {
   root.querySelectorAll('img[data-photo]').forEach(async img => {
     const { photo: id, size } = img.dataset, key = id + size
+    if (sample(id)) { img.src = art[id + (size === 'small' ? '-small' : '') + '.jpg']; return }
     if (!shown.has(key)) {
       const photo = await getPhoto(id).catch(() => null)
       if (!photo) return

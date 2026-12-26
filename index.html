@@ -1,26 +1,16 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Daybook</title>
-<!-- The browser itself holds the app to this: it can load its own files and reach nothing else, so your words can't leave. blob: is your own pictures, read from the phone. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
-<meta name="description" content="A private daily journal that opens with your mood and gives you one good prompt.">
-<meta name="referrer" content="no-referrer">
+<title>Daybook preview</title>
+<meta name="claude:search" content="A preview of a phone-sized daily journal app in an ink and watercolor Japanese garden style. It opens on ten painted moods, gives one prompt and a free thought box, takes pictures, and makes a PDF booklet of a week, month or year. The days in it are made up and nothing typed is kept.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f3ecdd">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Daybook">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png" type="image/png">
-<link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="preload" href="fonts/yuji-boku.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/app.css">
-<script type="module" src="js/app.js"></script>
+<style>.preview { max-width: 620px; margin: 0 auto; padding: 10px 18px 0; font-size: 15px; color: var(--soft) }</style>
 </head>
 <body>
+<p class="preview">Preview with made-up days. Nothing you type or add here is kept, and saving a booklet or backup works only in the real app.</p>
 <main id="app"></main>
 <nav aria-label="Sections">
   <button data-act="show" data-view="day">Today</button>
@@ -29,5 +19,6 @@
 </nav>
 <dialog id="sheet"></dialog>
 <div id="toast" role="status"></div>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>
