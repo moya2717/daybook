@@ -14,3 +14,13 @@ export const longDate = date => parse(date).toLocaleDateString('en-US', { month:
 export const shortDate = date => parse(date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
 export const monthName = month => parse(month + '-01').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
 export const addMonths = (month, n) => { const d = parse(month + '-01'); d.setMonth(d.getMonth() + n); return key(d).slice(0, 7) }
+
+// A week (Sunday to Saturday), a month or a year around a date, for booklets.
+export function period(kind, date) {
+  const month = date.slice(0, 7), year = date.slice(0, 4)
+  if (kind === 'year') return { kind, from: `${year}-01-01`, to: `${year}-12-31`, title: year }
+  if (kind === 'month') return { kind, from: `${month}-01`, to: addDays(`${addMonths(month, 1)}-01`, -1), title: monthName(month) }
+  const from = addDays(date, -parse(date).getDay()), to = addDays(from, 6)
+  const day = d => parse(d).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })
+  return { kind, from, to, title: `${day(from)} to ${from.slice(0, 7) === to.slice(0, 7) ? parse(to).getDate() : day(to)}, ${to.slice(0, 4)}` }
+}

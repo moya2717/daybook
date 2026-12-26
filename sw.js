@@ -1,9 +1,11 @@
 // Offline support: the app's own files are kept on the phone, so it opens at once and with no signal.
 // Raise VERSION whenever a file changes, so phones pick up the new one.
-const VERSION = 'daybook-v1'
+const VERSION = 'daybook-v2'
 
-const FILES = ['./', 'manifest.webmanifest', 'css/app.css', 'fonts/dela-gothic.woff2', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
-  'js/app.js', 'js/backup.js', 'js/dates.js', 'js/faces.js', 'js/journal.js', 'js/questions.js', 'js/store.js']
+const MOODS = ['fired', 'happy', 'calm', 'okay', 'tired', 'stressed', 'anxious', 'down', 'heartbroken', 'angry']
+const FILES = ['./', 'manifest.webmanifest', 'css/app.css', 'fonts/yuji-boku.woff2', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
+  'js/app.js', 'js/backup.js', 'js/booklet.js', 'js/dates.js', 'js/journal.js', 'js/moods.js', 'js/photos.js', 'js/questions.js', 'js/share.js', 'js/store.js', 'js/zip.js',
+  'art/paper.webp', 'art/garden-today.webp', 'art/garden-back.webp', 'art/garden-safe.webp', ...MOODS.flatMap(m => [`art/${m}.webp`, `art/${m}-small.webp`])]
 
 // Each version installs as a whole, straight from the server, so a phone never mixes old files with new ones.
 self.addEventListener('install', event => event.waitUntil(caches.open(VERSION)

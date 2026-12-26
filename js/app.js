@@ -1,18 +1,22 @@
-import { days, erase, keep, load, onSaving, save } from './store.js'
-import { addDays, addMonths, calendarDay, longDate, monthName, parse, shortDate, today, weekday } from './dates.js'
-import { askAgain, changeMood, excerpt, keepGoing, newestFirst, search, start } from './journal.js'
-import { backUp, changedSince, lastBackup, restore } from './backup.js'
-import { face, MOODS } from './faces.js'
+import { days, erase, keep, load, onSaving, putPhotos, save } from './store.js'
+import { addDays, addMonths, calendarDay, longDate, monthName, parse, period, shortDate, today, weekday } from './dates.js'
+import { askAgain, between, changeMood, excerpt, keepGoing, newestFirst, search, start } from './journal.js'
+import { backupFile, changedSince, handOver, lastBackup, restore } from './backup.js'
+import { MOODS, large, small } from './moods.js'
+import { fill, forget, takeIn } from './photos.js'
+import { makeBooklet } from './booklet.js'
+import { share } from './share.js'
 
 const $ = (selector, root = document) => root.querySelector(selector)
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
 const plural = (n, one, many = one + 's') => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
 
 // Where you are: which screen, which day, the questions you waved off, and which month you're looking back on.
-const ui = { view: 'day', date: today(), opened: today(), skipped: [], picking: false, month: today().slice(0, 7), query: '' }
+const ui = { view: 'day', date: today(), opened: today(), skipped: [], picking: false, month: today().slice(0, 7), query: '', book: period('month', today()) }
 
 function show(view, change = {}) {
   Object.assign(ui, { view, picking: false }, change)
+  forget()
   render()
   scrollTo(0, 0)
 }
@@ -21,8 +25,10 @@ const openDay = date => show('day', { date, skipped: [] })
 
 function render() {
   const day = days.get(ui.date)
-  $('#app').innerHTML = ui.view === 'back' ? lookBack() : ui.view === 'safe' ? keepSafe() : day && !ui.picking ? dayPage(day) : moodPage(day)
-  document.querySelectorAll('nav [data-act]').forEach(b => b.setAttribute('aria-current', b.dataset.view === (ui.view === 'day' && ui.date !== today() ? 'back' : ui.view) ? 'page' : 'false'))
+  $('#app').innerHTML = ui.view === 'back' ? lookBack() : ui.view === 'booklet' ? booklet() : ui.view === 'safe' ? keepSafe() : day && !ui.picking ? dayPage(day) : moodPage(day)
+  fill($('#app'))
+  const at = ui.view === 'safe' || ui.view === 'day' && ui.date === today() ? ui.view : 'back'
+  document.querySelectorAll('nav [data-act]').forEach(b => b.setAttribute('aria-current', b.dataset.view === at ? 'page' : 'false'))
 }
 
 // ---------- A day ----------
@@ -31,40 +37,47 @@ const arrows = () => `<div class="arrows"><button data-act="day" data-date="${ad
   <button data-act="day" data-date="${addDays(ui.date, 1)}" aria-label="The day after" ${ui.date >= calendarDay() ? 'disabled' : ''}>${arrow('M9 5 L16 12 L9 19')}</button></div>`
 const arrow = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`
 
-const heading = () => `<h1>${weekday(ui.date)}</h1><p>${longDate(ui.date)}</p>`
+// Each day of the week is named for the moon, fire, water, wood, gold, earth or the sun, stamped here in red.
+const heading = () => `<h1>${weekday(ui.date)} <i class="stamp" lang="ja" aria-hidden="true">${'日月火水木金土'[parse(ui.date).getDay()]}</i></h1><p>${longDate(ui.date)}</p>`
+const garden = name => `<img class="garden" src="art/garden-${name}.webp" width="1000" height="600" alt="">`
 
 function moodPage(day) {
   const late = ui.date === today() && ui.date !== calendarDay()
-  return `<header class="ask-mood">${heading()}${arrows()}
-      <h2>What mood ${ui.date === today() ? 'are you in' : 'were you in'}?</h2>
-      ${late ? `<p class="late">It’s past midnight, so this is still ${weekday(ui.date)}. The right arrow starts ${weekday(calendarDay())}.</p>` : ''}</header>
-    <div class="moods">${Object.keys(MOODS).map(m => `<button data-act="mood" data-mood="${m}" ${day?.mood === m ? 'aria-pressed="true"' : ''}>${face(m)}<b aria-hidden="true">${MOODS[m].name}</b></button>`).join('')}</div>`
+  return `<header>${heading()}${arrows()}</header>${garden('today')}
+    <section class="page"><h2>What mood ${ui.date === today() ? 'are you in' : 'were you in'}?</h2>
+      ${late ? `<p class="late">It’s past midnight, so this is still ${weekday(ui.date)}. The right arrow starts ${weekday(calendarDay())}.</p>` : ''}
+      <div class="moods">${Object.keys(MOODS).map(m => `<button data-act="mood" data-mood="${m}" ${day?.mood === m ? 'aria-pressed="true"' : ''}>${small(m)}<b aria-hidden="true">${MOODS[m]}</b></button>`).join('')}</div>
+    </section>`
 }
 
 function dayPage(day) {
   const last = day.asks.at(-1)
-  return `<header class="hero" data-mood="${day.mood}">${heading()}${arrows()}
-      <button class="mood" data-act="change-mood" aria-label="${MOODS[day.mood].name}. Change your mood">${face(day.mood)}<b>${MOODS[day.mood].name}</b></button></header>
-    <section class="page" data-mood="${day.mood}">
+  return `<header class="hero">${heading()}${arrows()}
+      <button class="mood" data-act="change-mood" aria-label="${MOODS[day.mood]}. Change your mood">${large(day.mood)}<b>${MOODS[day.mood]}</b></button></header>
+    <section class="page">
+      <div class="pictures" id="pictures">${pictures(day)}</div>
       ${day.asks.map((a, i) => box(i, a.q, a.a)).join('')}
       <button class="next" data-act="keep-going" ${last.a.trim() ? '' : 'hidden'}>Help me keep going</button>
       <button class="quiet" data-act="another" ${last.a.trim() ? 'hidden' : ''}>Ask me something else</button>
       ${box('free', 'Free thought', day.free)}
+      <label class="quiet" id="adding">Add pictures<input type="file" id="add" accept="image/*" multiple></label>
       <p class="saved" id="saved" role="status">Saved on this phone</p>
       ${remind()}
       <button class="quiet erase" data-act="erase">Erase this day</button>
     </section>`
 }
 
+const pictures = day => day.photos.map((p, i) => `<button data-act="look" data-at="${i}" aria-label="Picture ${i + 1}"><img data-photo="${p.id}" data-size="large" width="${p.w}" height="${p.h}" alt=""></button>`).join('')
+
 // The copy in data-text is what makes the box grow with your words, with no measuring and no jumping.
-const box = (name, question, text) => `<div class="box ${name}"><label for="box-${name}">${esc(question)}</label>
+const box = (name, question, text) => `<div class="box ${name === 0 ? 'first' : name}"><label for="box-${name}">${esc(question)}</label>
   <div class="grow" data-text="${esc(text)}"><textarea id="box-${name}" data-box="${name}" rows="2" placeholder="Type, or tap the keyboard’s mic and talk">
 ${esc(text)}</textarea></div></div>`
 
 const remind = () => changedSince(lastBackup()) >= 7 ? `<div class="note"><p>${plural(changedSince(lastBackup()), 'day')} not backed up yet.</p><button data-act="back-up">Back up</button></div>` : ''
 
-const entry = (day, query) => `<button class="entry" data-act="day" data-date="${day.date}"><span class="chip" data-mood="${day.mood}">${face(day.mood)}</span>
-  <span><b>${shortDate(day.date)}</b>${esc(excerpt(day, query) || MOODS[day.mood].name)}</span></button>`
+const entry = (day, query) => `<button class="entry" data-act="day" data-date="${day.date}">${small(day.mood)}
+  <span><b>${shortDate(day.date)}</b>${esc(excerpt(day, query) || MOODS[day.mood])}</span>${day.photos.length ? `<img data-photo="${day.photos[0].id}" data-size="small" alt="">` : ''}</button>`
 
 function type(el) {
   const name = el.dataset.box, before = read(name)
@@ -81,12 +94,34 @@ function put(name, text) {
   save(name === 'free' ? { ...day, free: text } : { ...day, asks: day.asks.map((a, i) => i === Number(name) ? { ...a, a: text } : a) })
 }
 
+async function addPictures(input) {
+  const date = ui.date, files = [...input.files]
+  $('#adding').firstChild.textContent = files.length === 1 ? 'Adding your picture…' : `Adding ${files.length} pictures…`
+  let missed = 0
+  for (const file of files) {
+    try {
+      const { w, h, ...photo } = await takeIn(file)
+      await putPhotos([photo])
+      const day = days.get(date)
+      if (day) await save({ ...day, photos: [...day.photos, { id: photo.id, w, h }] })
+    } catch { missed++ }
+  }
+  if (ui.view === 'day' && ui.date === date && $('#pictures')) {
+    $('#adding').firstChild.textContent = 'Add pictures'
+    $('#pictures').innerHTML = pictures(days.get(date))
+    fill($('#pictures'))
+    if (!document.body.classList.contains('typing')) $('#pictures').scrollIntoView({ block: 'center' })
+  }
+  input.value = ''
+  if (missed) toast(`${plural(missed, 'picture')} couldn’t be added. Your phone may be full, or that kind of picture won’t open here.`)
+}
+
 // ---------- Looking back ----------
 
 function lookBack() {
-  return `<header class="plain"><h1>Look back</h1><p>${plural(days.size, 'day')} written</p>
-      <input type="search" id="search" placeholder="Search your days" aria-label="Search your days" autocomplete="off" value="${esc(ui.query)}"></header>
-    <section class="page" id="found">${results()}</section>`
+  return `<header><h1>Look back</h1><p>${plural(days.size, 'day')} written</p></header>${garden('back')}
+    <section class="page"><input type="search" id="search" placeholder="Search your days" aria-label="Search your days" autocomplete="off" value="${esc(ui.query)}">
+      <div class="page" id="found">${results()}</div></section>`
 }
 
 const results = () => ui.query.trim() ? found(search(days, ui.query)) : month()
@@ -98,29 +133,45 @@ function month() {
   return `<div class="month"><h2>${monthName(ui.month)}</h2><div class="arrows"><button data-act="month" data-by="-1" aria-label="The month before">${arrow('M15 5 L8 12 L15 19')}</button>
       <button data-act="month" data-by="1" aria-label="The month after" ${ui.month >= calendarDay().slice(0, 7) ? 'disabled' : ''}>${arrow('M9 5 L16 12 L9 19')}</button></div></div>
     <div class="calendar">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => `<i aria-hidden="true">${d}</i>`).join('')}${'<span></span>'.repeat(blanks)}${dates.map(square).join('')}</div>
+    ${list.length ? '<button class="next" data-act="show" data-view="booklet">Make a booklet</button>' : ''}
     ${list.map(d => entry(d)).join('') || '<p>Nothing written this month. Tap any day to fill it in.</p>'}`
 }
 
 function square(date) {
-  const day = days.get(date), number = Number(date.slice(8)), label = `${shortDate(date)}${day ? ', ' + MOODS[day.mood].name : ''}`
-  return `<button data-act="day" data-date="${date}" aria-label="${label}" ${day ? `data-mood="${day.mood}"` : ''} ${date > calendarDay() ? 'disabled' : ''} ${date === today() ? 'class="now"' : ''}>${day ? face(day.mood) : number}</button>`
+  const day = days.get(date), number = Number(date.slice(8)), label = `${shortDate(date)}${day ? ', ' + MOODS[day.mood] : ''}`
+  return `<button data-act="day" data-date="${date}" aria-label="${label}" ${day ? 'data-day' : ''} ${date > calendarDay() ? 'disabled' : ''} ${date === today() ? 'class="now"' : ''}>${day ? small(day.mood) : number}</button>`
+}
+
+// ---------- Booklets ----------
+
+function booklet() {
+  const list = between(days, ui.book), count = list.reduce((n, d) => n + d.photos.length, 0)
+  return `<header><h1>Make a booklet</h1><p>Your days as a small book to keep or print</p></header>
+    <section class="page">
+      <div class="choices">${['week', 'month', 'year'].map(k => `<button data-act="kind" data-kind="${k}" aria-pressed="${ui.book.kind === k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>
+      <div class="month"><h2>${ui.book.title}</h2><div class="arrows"><button data-act="turn" data-to="${addDays(ui.book.from, -1)}" aria-label="Earlier">${arrow('M15 5 L8 12 L15 19')}</button>
+        <button data-act="turn" data-to="${addDays(ui.book.to, 1)}" aria-label="Later" ${ui.book.to >= calendarDay() ? 'disabled' : ''}>${arrow('M9 5 L16 12 L9 19')}</button></div></div>
+      <p>${list.length ? `${plural(list.length, 'day')}${count ? ` and ${plural(count, 'picture')}` : ''}, in order, with a cover.` : 'Nothing written here yet.'}</p>
+      ${list.length ? '<button class="next" data-act="make">Make it</button>' : ''}
+      ${list.map(d => entry(d)).join('')}
+    </section>`
 }
 
 // ---------- Keeping it safe ----------
 
 function keepSafe() {
   const last = lastBackup(), installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches
-  return `<header class="plain"><h1>Keep it safe</h1><p>${last ? `Last backup ${shortDate(calendarDay(new Date(last)))}` : 'No backup yet'}</p></header>
+  return `<header><h1>Keep it safe</h1><p>${last ? `Last backup ${shortDate(calendarDay(new Date(last)))}` : 'No backup yet'}</p></header>${garden('safe')}
     <section class="page">
       ${installed ? '' : '<h2>Add it to your home screen first</h2><p>In Safari, tap Share, then Add to Home Screen. Write in that one: it keeps its own days, apart from the ones you type in Safari.</p>'}
       <h2>Back up</h2>
-      <p>Your days live only on this phone. If you lose the phone or delete the app, they go with it, so save a copy now and then. Anyone who opens the file can read it.</p>
+      <p>Your days and pictures live only on this phone. If you lose the phone or delete the app, they go with it, so save a copy now and then. Anyone who opens the file can read it.</p>
       <button class="next" data-act="back-up">Back up now</button>
       <h2>Restore</h2>
       <p>Adds the days from a backup. Newer words are never replaced by older ones.</p>
-      <label class="next">Choose a backup<input type="file" id="restore" accept=".json,application/json"></label>
+      <label class="next">Choose a backup<input type="file" id="restore" accept=".zip,.json,application/zip,application/json"></label>
       <h2>Who can read it</h2>
-      <p>Anyone holding this phone unlocked. The app has no account, no ads and no tracking, and it’s built so that it can’t send your words anywhere.</p>
+      <p>Anyone holding this phone unlocked. The app has no account, no ads and no tracking, and it’s built so that it can’t send your words or pictures anywhere. It leaves out where and when a picture was taken.</p>
       <p>Talking uses Apple’s keyboard, not this app. Depending on your iPhone’s language and settings, Apple may handle the sound on its own servers.</p>
     </section>`
 }
@@ -137,9 +188,9 @@ async function restoreFrom(input) {
 // ---------- Taps ----------
 
 const actions = {
-  show: el => el.dataset.view === 'day' ? openDay(today()) : show(el.dataset.view, el.dataset.view === 'back' ? { query: '' } : {}),
+  show: el => el.dataset.view === 'day' ? openDay(today()) : show(el.dataset.view, { query: '', book: period(ui.book.kind, ui.month === today().slice(0, 7) ? today() : ui.month + '-01') }),
   day: el => openDay(el.dataset.date),
-  month: el => { ui.month = addMonths(ui.month, Number(el.dataset.by)); $('#found').innerHTML = results() },
+  month: el => { ui.month = addMonths(ui.month, Number(el.dataset.by)); $('#found').innerHTML = results(); fill($('#found')) },
   mood: el => {
     const day = days.get(ui.date), mood = el.dataset.mood
     save(day ? changeMood(days, day, mood) : start(days, ui.date, mood))
@@ -159,7 +210,59 @@ const actions = {
     openDay(day.date)
     toast(`${weekday(day.date)} is erased.`, () => { keep([day]); openDay(day.date) })
   },
-  'back-up': async () => { try { if (await backUp()) { toast('Backup made.'); render() } } catch { toast('Couldn’t open the share sheet. Try once more.') } },
+  look: el => {
+    const photo = days.get(ui.date).photos[el.dataset.at]
+    sheet(`<img data-photo="${photo.id}" data-size="large" alt=""><div class="sheet-row"><button data-act="remove" data-id="${photo.id}">Remove</button><button data-act="close">Close</button></div>`, 'viewer')
+  },
+  remove: el => {
+    const day = days.get(ui.date)
+    save({ ...day, photos: day.photos.filter(p => p.id !== el.dataset.id) })
+    actions.close()
+    render()
+    toast('Picture removed.', () => { save({ ...days.get(day.date), photos: day.photos }); openDay(day.date) })
+  },
+  kind: el => { ui.book = period(el.dataset.kind, ui.book.to < today() ? ui.book.to : today()); render() },
+  turn: el => { ui.book = period(ui.book.kind, el.dataset.to); render() },
+  make: async el => {
+    const { title } = ui.book
+    el.disabled = true
+    try { ready('Your booklet is ready', title, await makeBooklet(between(days, ui.book), title, (n, of) => { el.textContent = `Page ${n} of ${of}…` })) }
+    catch { toast('Couldn’t make that booklet. Try a shorter stretch.') }
+    el.disabled = false
+    el.textContent = 'Make it'
+  },
+  'back-up': async el => {
+    const label = el.textContent, at = Date.now()
+    el.disabled = true
+    el.textContent = 'Gathering your days…'
+    try { ready('Your backup is ready', 'Save it to Files, or anywhere that isn’t only this phone.', await backupFile(), at) }
+    catch { toast('Couldn’t make the backup. Your phone may be full.') }
+    el.disabled = false
+    el.textContent = label
+  },
+  'hand-over': async () => {
+    const { file, at } = ui.ready
+    try {
+      if (!await (at ? handOver(file, at) : share(file))) return
+      actions.close()
+      if (at) { toast('Backup saved.'); render() }
+    } catch { toast('Couldn’t open the share sheet. Try once more.') }
+  },
+  close: () => $('#sheet').close(),
+}
+
+function sheet(html, name = '') {
+  const el = $('#sheet')
+  el.className = name
+  el.innerHTML = html
+  fill(el)
+  el.showModal()
+}
+
+// iPhones open the share sheet only right after a tap, so what took a while to make is handed over on the next one.
+function ready(title, note, file, at) {
+  ui.ready = { file, at }
+  sheet(`<h2>${title}</h2><p>${esc(note)}</p><p>${file.size > 1e6 ? `${(file.size / 1e6).toFixed(1)} MB` : 'Under 1 MB'}</p><button class="next" data-act="hand-over">${at ? 'Save it' : 'Save or print'}</button><button class="quiet" data-act="close">Not now</button>`)
 }
 
 let undo, hiding
@@ -175,9 +278,12 @@ actions.undo = () => { $('#toast').classList.remove('on'); undo?.(); undo = null
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el) actions[el.dataset.act](el) })
 document.addEventListener('input', e => {
   if (e.target.dataset.box) type(e.target)
-  else if (e.target.id === 'search') { ui.query = e.target.value; $('#found').innerHTML = results() }
+  else if (e.target.id === 'search') { ui.query = e.target.value; $('#found').innerHTML = results(); fill($('#found')) }
 })
-document.addEventListener('change', e => { if (e.target.id === 'restore' && e.target.files[0]) restoreFrom(e.target) })
+document.addEventListener('change', e => {
+  if (e.target.id === 'restore' && e.target.files[0]) restoreFrom(e.target)
+  if (e.target.id === 'add' && e.target.files.length) addPictures(e.target)
+})
 
 // The bar at the bottom steps aside while you write.
 document.addEventListener('focusin', e => document.body.classList.toggle('typing', e.target.matches('textarea')))

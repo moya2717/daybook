@@ -1,42 +1,65 @@
-// A backup is one readable file with every day in it. You choose where it goes; the app never sends it anywhere.
-import { days, keep } from './store.js'
+// A backup is one .zip with every day in it as readable text, and every picture. You choose where it goes; the app never sends it anywhere.
+import { days, getPhoto, keep, putPhotos } from './store.js'
 import { merge } from './journal.js'
-import { MOODS } from './faces.js'
+import { MOODS } from './moods.js'
 import { calendarDay } from './dates.js'
+import { share } from './share.js'
+import { makeZip, readZip } from './zip.js'
 
 const LAST = 'daybook-last-backup'
 export const lastBackup = () => { try { return Number(localStorage.getItem(LAST)) || 0 } catch { return 0 } }
 export const changedSince = time => [...days.values()].filter(day => day.updatedAt > time).length
 
-export function backupFile() {
-  const json = JSON.stringify({ app: 'daybook', version: 1, savedAt: new Date().toISOString(), days: [...days.values()] }, null, 1)
-  return new File([json], `Daybook-backup-${calendarDay()}.json`, { type: 'application/json' })
+export async function backupFile() {
+  const json = JSON.stringify({ app: 'daybook', version: 2, savedAt: new Date().toISOString(), days: [...days.values()] }, null, 1)
+  const files = [{ name: 'backup.json', blob: new Blob([json], { type: 'application/json' }) }]
+  for (const { id } of [...days.values()].flatMap(day => day.photos)) {
+    const photo = await getPhoto(id)
+    if (photo) files.push({ name: `photos/${id}.jpg`, blob: photo.large }, { name: `photos/${id}-small.jpg`, blob: photo.small })
+  }
+  return new File([await makeZip(files)], `Daybook-backup-${calendarDay()}.zip`, { type: 'application/zip' })
 }
 
-// On iPhone the share sheet offers "Save to Files". False means you closed it.
-export async function backUp() {
-  const file = backupFile(), at = Date.now()
-  if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file] }) } catch (e) { if (e.name === 'AbortError') return false; throw e }
-  } else {
-    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: file.name })
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(link.href), 60000)
-  }
-  try { localStorage.setItem(LAST, at) } catch {}
+// Sharing right after a tap is all an iPhone allows, so the file is made first and handed over on the next tap.
+export async function handOver(file, madeAt) {
+  if (!await share(file)) return false
+  try { localStorage.setItem(LAST, madeAt) } catch {}
   return true
 }
 
 const text = v => typeof v === 'string' ? v : ''
 const sound = d => /^\d{4}-\d\d-\d\d$/.test(d?.date) && Object.hasOwn(MOODS, d.mood) && Array.isArray(d.asks) && d.asks.length > 0
-const tidy = d => ({ date: d.date, mood: d.mood, asks: d.asks.map(a => ({ q: text(a?.q), a: text(a?.a) })), free: text(d.free), createdAt: Number(d.createdAt) || 1, updatedAt: Number(d.updatedAt) || 1 })
+const picture = p => /^[\w-]+$/.test(p?.id) && p.w > 0 && p.h > 0
+const tidy = d => ({
+  date: d.date, mood: d.mood, asks: d.asks.map(a => ({ q: text(a?.q), a: text(a?.a) })), free: text(d.free),
+  photos: (Array.isArray(d.photos) ? d.photos : []).filter(picture).map(({ id, w, h }) => ({ id, w, h })),
+  createdAt: Number(d.createdAt) || 1, updatedAt: Number(d.updatedAt) || 1,
+})
+
+// The first backups were a single text file, before there were pictures. Both kinds can be read.
+async function read(file) {
+  if (await file.slice(0, 2).text() !== 'PK') return { data: JSON.parse(await file.text()), files: new Map() }
+  const files = new Map((await readZip(file)).map(entry => [entry.path, entry]))
+  return { data: JSON.parse(await (await files.get('backup.json').blob()).text()), files }
+}
 
 // Adds what's missing and never puts older words over newer ones. Returns how many days changed.
 export async function restore(file) {
-  const data = JSON.parse(await file.text())
+  const { data, files } = await read(file)
   if (data?.app !== 'daybook' || !Array.isArray(data.days)) throw new Error('Not a Daybook backup')
   const found = data.days.filter(sound).map(tidy)
+  for (const day of found) {
+    const here = []
+    for (const photo of day.photos) {
+      const large = files.get(`photos/${photo.id}.jpg`), small = files.get(`photos/${photo.id}-small.jpg`)
+      if (large && small) await putPhotos([{ id: photo.id, large: await jpeg(large), small: await jpeg(small) }])
+      if (large && small || await getPhoto(photo.id)) here.push(photo)
+    }
+    day.photos = here
+  }
   const changed = found.map(d => merge(days.get(d.date), d)).filter(d => d !== days.get(d.date))
   if (changed.length) await keep(changed)
   return { found: found.length, changed: changed.length }
 }
+// A fresh copy, so the picture outlives the file it came from.
+const jpeg = async entry => new Blob([await (await entry.blob()).arrayBuffer()], { type: 'image/jpeg' })

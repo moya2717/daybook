@@ -1,14 +1,14 @@
 # Daybook
 
-A private daily journal for your phone. It opens on one question: what mood are you in? Tap a face and it gives you one prompt to write from. If you get stuck, **Help me keep going** asks the next thing. The free thought box takes anything else. Everything saves as you type.
+A private daily journal for your phone. It opens on one question: what mood are you in? Tap a painting and it gives you one prompt to write from. If you get stuck, **Help me keep going** asks the next thing. The free thought box takes anything else, and pictures go in too. Everything saves as you type.
 
 - **Today** opens straight to the day. Until 4 AM it's still last night.
-- **Look back** shows a face for every day, and searches everything you've written.
-- **Keep safe** makes a backup file and brings one back.
+- **Look back** shows a painting for every day, searches everything you've written, and makes a booklet (a PDF) of any week, month or year.
+- **Keep safe** makes a backup of every day and picture, and brings one back.
 
 ## Your words stay on your phone
 
-Days are kept in the phone's own storage. There is no account, no server and no tracking, and the page tells the browser to refuse every connection to anywhere else (`Content-Security-Policy` in `index.html`). This code can be public; what you write is never part of it.
+Days and pictures are kept in the phone's own storage. Pictures are made smaller as they come in, which also leaves out where and when they were taken. There is no account, no server and no tracking, and the page tells the browser to refuse every connection to anywhere else (`Content-Security-Policy` in `index.html`). This code can be public; what you write is never part of it.
 
 ## Put it on an iPhone
 
@@ -16,6 +16,6 @@ Open the app's address in Safari, tap Share, then Add to Home Screen. Write in t
 
 ## Change it
 
-Plain JavaScript, no build step, nothing to install. The questions are in `js/questions.js` and the faces in `js/faces.js`. After any change, raise `VERSION` in `sw.js` so phones pick it up, and run `node tests/run.js`.
+Plain JavaScript, no build step, nothing to install. The questions are in `js/questions.js` and the moods in `js/moods.js`, with their paintings in `art/`. After any change, raise `VERSION` in `sw.js` so phones pick it up, and run `node tests/run.js`.
 
-The heading font is Dela Gothic One, under the SIL Open Font License (`fonts/OFL.txt`).
+The heading font is Yuji Boku, under the SIL Open Font License (`fonts/OFL.txt`).

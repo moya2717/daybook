@@ -1,11 +1,12 @@
 // node tests/run.js
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { newPhone } from './phone.js'
-import { addMonths, today } from '../js/dates.js'
+import { addMonths, period, today } from '../js/dates.js'
 import { ABOUT_YOU, FOR_MOOD, freshest, KEEP_GOING, promptsFor } from '../js/questions.js'
-import { askAgain, changeMood, excerpt, keepGoing, merge, search, start, written } from '../js/journal.js'
-import { face, MOODS } from '../js/faces.js'
-import { days, erase, keep, load, onSaving, save } from '../js/store.js'
+import { askAgain, between, changeMood, excerpt, keepGoing, merge, search, start, written } from '../js/journal.js'
+import { MOODS } from '../js/moods.js'
+import { layOut, makePDF, rows, wrap } from '../js/booklet.js'
+import { days, erase, getPhoto, keep, load, onSaving, putPhotos, save } from '../js/store.js'
 import { backupFile, changedSince, restore } from '../js/backup.js'
 
 let failed = 0, passed = 0
@@ -21,8 +22,12 @@ check('1 AM on New Year is still last year', today(at(2027, 1, 1, 1)) === '2026-
 check('the night the clocks change', today(at(2027, 3, 14, 3, 30)) === '2027-03-13' && today(at(2027, 3, 14, 12)) === '2027-03-14')
 check('months cross the year', addMonths('2026-12', 1) === '2027-01' && addMonths('2027-01', -1) === '2026-12')
 
+const week = period('week', '2026-12-30'), dec = period('month', '2026-12-05'), y = period('year', '2026-07-04')
+check('a week runs Sunday to Saturday, over the new year too', week.from === '2026-12-27' && week.to === '2027-01-02' && week.title === 'December 27 to January 2, 2027')
+check('a month and a year', dec.from === '2026-12-01' && dec.to === '2026-12-31' && dec.title === 'December 2026' && y.from === '2026-01-01' && y.to === '2026-12-31')
+
 // Questions
-check('every mood has a face and prompts', Object.keys(MOODS).every(m => FOR_MOOD[m]?.length >= 8 && face(m).startsWith('<svg')) && Object.keys(FOR_MOOD).length === Object.keys(MOODS).length)
+check('every mood has paintings and prompts', Object.keys(MOODS).every(m => FOR_MOOD[m]?.length >= 8 && ['', '-small'].every(s => existsSync(new URL(`../art/${m}${s}.webp`, import.meta.url)))) && Object.keys(FOR_MOOD).length === Object.keys(MOODS).length)
 const all = [...Object.values(FOR_MOOD).flat(), ...ABOUT_YOU, ...KEEP_GOING]
 check('no question appears twice', new Set(all).size === all.length)
 check('picks the first new one, then the oldest', freshest(['a', 'b'], ['a']) === 'b' && freshest(['a', 'b'], ['a', 'b', 'a']) === 'b')
@@ -66,44 +71,76 @@ let typing = start(none, '2026-12-25', 'fired')
 const text = 'Every single letter counts, ñ, 日本, 🥋 and <b>&amp;"'
 const saves = text.split('').map((_, i) => save(typing = { ...typing, free: text.slice(0, i + 1) }))
 await Promise.all(saves)
-check('every letter is on the phone', phone.disk.get('2026-12-25').free === text)
+check('every letter is on the phone', phone.disk.days.get('2026-12-25').free === text)
 check('fast typing takes few trips', phone.writes < 5)
 check('it says when it is saved', states.at(-1) === 'saved')
 phone.drop = true
 await save({ ...typing, free: 'after a dropped connection' })
-check('survives a dropped connection', phone.disk.get('2026-12-25').free === 'after a dropped connection')
+check('survives a dropped connection', phone.disk.days.get('2026-12-25').free === 'after a dropped connection')
 phone.full = true
 await save({ ...typing, free: 'no room' }).catch(() => {})
 check('says so when the phone is full', states.at(-1) === 'failed' && days.get('2026-12-25').free === 'no room')
 phone.full = false
 await save(start(none, '2026-12-24', 'calm'))
-check('the next save brings the failed one along', phone.disk.get('2026-12-25').free === 'no room' && phone.disk.has('2026-12-24'))
+check('the next save brings the failed one along', phone.disk.days.get('2026-12-25').free === 'no room' && phone.disk.days.has('2026-12-24'))
 
 // Backing up, losing the phone, restoring
-await save({ ...typing, free: text })
-const file = backupFile(), before = structuredClone([...days.values()])
+const jpeg = text => new Blob([text], { type: 'image/jpeg' })
+await putPhotos([{ id: 'one', large: jpeg('big picture'), small: jpeg('little') }])
+await save({ ...typing, free: text, photos: [{ id: 'one', w: 4, h: 3 }] })
+const file = await backupFile(), before = JSON.stringify([...days.values()])
 const next = newPhone()
 await load()
 check('a new phone starts empty', !days.size)
 const { changed } = await restore(file)
-check('every day comes back exactly', changed === 2 && JSON.stringify([...days.values()]) === JSON.stringify(before) && next.disk.size === 2)
+check('every day comes back exactly', changed === 2 && JSON.stringify([...days.values()]) === before && next.disk.days.size === 2)
+check('pictures come back too', await (await getPhoto('one')).large.text() === 'big picture' && await (await getPhoto('one')).small.text() === 'little' && (await getPhoto('one')).large.type === 'image/jpeg')
 check('restoring twice changes nothing', (await restore(file)).changed === 0)
 await save({ ...days.get('2026-12-25'), free: 'newer words' })
 await restore(file)
 check('newer words stay', days.get('2026-12-25').free === 'newer words')
 const [first] = days.values()
 await erase(first.date)
-check('erased from the phone', !next.disk.has(first.date))
+check('erased from the phone', !next.disk.days.has(first.date))
 await keep([first])
-check('undo puts it back as it was', JSON.stringify(next.disk.get(first.date)) === JSON.stringify(first))
+check('undo puts it back as it was', JSON.stringify(next.disk.days.get(first.date)) === JSON.stringify(first))
 for (const junk of ['nonsense', '{}', '{"app":"daybook"}', '[]', 'null']) check('refuses ' + junk, await restore(new File([junk], 'x.json')).then(() => false, () => true))
-await restore(new File([JSON.stringify({ app: 'daybook', days: [null, { date: 'x' }, { date: '2026-01-01', mood: 'constructor', asks: [] }, { date: '2026-01-02', mood: 'calm', asks: [null, { q: 1 }] }, { date: '2026-01-03', mood: 'calm', asks: [] }] })], 'x.json'))
-check('damaged days are left out or made whole', !days.has('2026-01-01') && days.get('2026-01-02')?.asks[1].q === '' && !days.has('2026-01-03'))
+await restore(new File([JSON.stringify({ app: 'daybook', days: [null, { date: 'x' }, { date: '2026-01-01', mood: 'constructor', asks: [] }, { date: '2026-01-02', mood: 'calm', asks: [null, { q: 1 }], photos: [{ id: '../x', w: 1, h: 1 }, { id: 'gone', w: 1, h: 1 }] }, { date: '2026-01-03', mood: 'calm', asks: [] }] })], 'x.json'))
+check('damaged days are left out or made whole', !days.has('2026-01-01') && days.get('2026-01-02')?.asks[1].q === '' && days.get('2026-01-02').photos.length === 0 && !days.has('2026-01-03'))
 check('counts what needs a backup', changedSince(0) === days.size && changedSince(Date.now() + 1) === 0)
+
+// Pictures you took out are cleared at the next launch, and only those
+await putPhotos([{ id: 'stray', large: jpeg('x'), small: jpeg('x') }])
+await load()
+check('only pictures no day holds are cleared', !await getPhoto('stray') && Boolean(await getPhoto('one')))
+
+// Moving up from version 1: same words, a place for pictures
+const old = { date: '2026-12-26', mood: 'anxious', asks: [{ q: 'What is your stomach trying to tell you?', a: 'Test on Tuesday' }], free: 'Slept fine', createdAt: 5, updatedAt: 9 }
+const lived = newPhone({ days: new Map([[old.date, old], ['2026-12-27', { ...old, date: '2026-12-27', mood: 'heartbroken' }]]) })
+await load()
+check('every entry survives the update', days.size === 2 && JSON.stringify({ ...days.get(old.date), photos: undefined }) === JSON.stringify(old) && days.get(old.date).photos.length === 0 && lived.disk.days.size === 2 && lived.disk.photos.size === 0)
+await save({ ...days.get(old.date), free: 'Slept fine. Still here.' })
+check('and can still be written in', lived.disk.days.get(old.date).free === 'Slept fine. Still here.' && lived.disk.days.get(old.date).createdAt === 5)
+const first1 = new File([JSON.stringify({ app: 'daybook', version: 1, days: [{ ...old, date: '2026-12-20' }] }, null, 1)], 'Daybook-backup-2026-12-26.json')
+check('backups from before the update still open', (await restore(first1)).changed === 1 && days.get('2026-12-20').asks[0].a === 'Test on Tuesday')
+
+// Booklets
+const measure = t => t.length * 5.5, many = Array.from({ length: 40 }, (_, i) => ({ ...answer(start(none, `2027-01-${String(i % 28 + 1).padStart(2, '0')}`, 'calm'), 0, 'word '.repeat(20 + i * 12)), free: i % 3 ? '' : 'A free thought.\n\nWith a gap.', photos: Array.from({ length: i % 4 }, (_, n) => ({ id: `${i}-${n}`, w: n % 2 ? 1536 : 2048, h: n % 2 ? 2048 : 1536 })) }))
+const pages = layOut(many, 'January 2027', measure), items = pages.flat()
+check('nothing runs off a page', items.filter(i => i.y).every(i => i.y + (i.h || 0) <= 612 - 40 && i.x >= 40 && i.x + (i.w || 0) <= 396 - 40))
+check('every word is in the booklet', items.filter(i => i.kind === 'text').flatMap(i => i.text.split(' ')).filter(w => w === 'word').length === many.reduce((n, d) => n + d.asks[0].a.trim().split(' ').length, 0))
+check('every picture is in the booklet', items.filter(i => i.kind === 'photo').length === many.reduce((n, d) => n + d.photos.length, 0))
+check('no page is blank', pages.every(p => p.length))
+check('two pictures share a height and fill the row', rows([{ id: 1, w: 4, h: 3 }, { id: 2, w: 3, h: 4 }], 300).every(r => r.photos[0].h === r.photos[1].h && Math.abs(r.photos[1].x + r.photos[1].w - 300) < .01))
+check('long words are cut, blank lines kept', wrap('a\n\n' + 'x'.repeat(100), 100, measure).length > 4)
+check('a booklet takes only its own days, oldest first', between(new Map([['2026-12-31', { date: '2026-12-31' }], ['2027-01-01', { date: '2027-01-01' }], ['2026-12-01', { date: '2026-12-01' }]]), dec).map(d => d.date).join() === '2026-12-01,2026-12-31')
+const pdf = Buffer.from(await (await makePDF([{ blob: jpeg('abc'), width: 1, height: 1 }], 'Día')).arrayBuffer()).toString('latin1')
+check('the PDF points at the right places', [...pdf.matchAll(/(\d{10}) 00000 n/g)].every(([, at], i) => pdf.slice(Number(at)).startsWith(`${i + 1} 0 obj`)))
 
 // Every file the app needs is on the offline list
 const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8')
-check('works offline', readdirSync(new URL('../js', import.meta.url)).every(f => sw.includes(`js/${f}`)) && [...sw.matchAll(/'([^' ]+\.(?:js|css|png|woff2|webmanifest))'/g)].every(([, f]) => existsSync(new URL('../' + f, import.meta.url))))
+const listed = new Function('self', `${sw.slice(0, sw.indexOf('// Each version'))}; return FILES`)({}).slice(1), folder = f => readdirSync(new URL(`../${f}`, import.meta.url)).filter(n => !n.endsWith('.txt')).map(n => `${f}/${n}`)
+check('works offline', ['js', 'art', 'css', 'fonts', 'icons'].flatMap(folder).every(f => listed.includes(f)) && listed.every(f => existsSync(new URL('../' + f, import.meta.url))))
 
 console.log(`${passed} passed, ${failed} failed`)
 process.exitCode = failed ? 1 : 0
