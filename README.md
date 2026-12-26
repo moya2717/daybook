@@ -3,7 +3,7 @@
 A private daily journal for your phone. It opens on one question: what mood are you in? Tap a painting and it gives you one prompt, and a single line is a whole answer. If you get stuck, **Help me keep going** asks the next thing. The free thought box takes anything else, pictures go in too, and three cups count your coffee, energy drinks and tea. An old tea master has a word for every mood, and a timer with a bell keeps your meditation: each sitting leaves a line from an old book on the day. Everything saves as you type.
 
 - **Today** opens straight to the day. Until 4 AM it's still last night.
-- **Look back** shows a painting for every day, searches everything you've written, and makes a booklet (a PDF) of any week, month or year. A small climber goes up a mountain that grows as you write. **Your story** strings your own words together, a chapter a week, and compares your moods on days you meditated and days you didn't.
+- **Look back** has three pages. **Days** shows a painting for every day and searches everything you've written. **Numbers** shows a small climber on a mountain that grows as you write, the month's counts, and your moods on days you meditated and days you didn't. **Story** strings your own words together, a chapter a week, and makes a booklet (a PDF) of any week, month or year.
 - **Keep safe** makes a backup of every day and picture, and brings one back.
 
 ## Your words stay on your phone

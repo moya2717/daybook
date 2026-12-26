@@ -9,6 +9,9 @@ const LIGHTER = ['fired', 'happy', 'calm', 'okay']
 const gap = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 864e5)
 const NUMBERS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine']
 
+// Each mood with how many days it had, the most common first.
+export const often = list => Object.keys(MOODS).map(mood => ({ mood, n: list.filter(d => d.mood === mood).length })).filter(m => m.n).sort((a, b) => b.n - a.n)
+
 // The last day before this one with the same mood and some words on it, and, for the
 // heavier moods, how long until something lighter came.
 export function lastTime(days, day) {
@@ -24,8 +27,7 @@ export function sitting(days) {
   const first = newestFirst(days).filter(d => d.sits.length).at(-1)
   const since = [...days.values()].filter(d => first && d.date >= first.date)
   const group = list => {
-    const often = Object.keys(MOODS).map(mood => ({ mood, n: list.filter(d => d.mood === mood).length })).filter(m => m.n).sort((a, b) => b.n - a.n)
-    return { days: list.length, lighter: list.filter(d => LIGHTER.includes(d.mood)).length, often }
+    return { days: list.length, lighter: list.filter(d => LIGHTER.includes(d.mood)).length, often: often(list) }
   }
   const sat = group(since.filter(d => d.sits.length)), not = group(since.filter(d => !d.sits.length))
   return { sat, not, ready: sat.days >= ENOUGH && not.days >= ENOUGH }
