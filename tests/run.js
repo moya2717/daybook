@@ -1,7 +1,7 @@
 // node tests/run.js
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { newPhone } from './phone.js'
-import { addMonths, period, today } from '../js/dates.js'
+import { addDays, addMonths, period, today } from '../js/dates.js'
 import { ABOUT_YOU, FOR_MOOD, freshest, KEEP_GOING, promptsFor } from '../js/questions.js'
 import { askAgain, between, changeMood, excerpt, keepGoing, merge, search, start, written } from '../js/journal.js'
 import { MOODS } from '../js/moods.js'
@@ -104,9 +104,19 @@ check('meditating pushes him too', walk([['2026-12-01', 'calm', 'x', [sat(1), sa
 check('he slides back every day, and never below the gate', walk([['2026-12-01', 'calm']], '2026-12-03').height === 4 && walk([['2026-12-01', 'calm']], '2026-12-31').height === 0)
 check('today can still save the streak, a missed day ends it', walk([['2026-12-01', 'calm'], ['2026-12-02', 'calm']], '2026-12-03').streak === 2 && walk([['2026-12-01', 'calm'], ['2026-12-02', 'calm']], '2026-12-04').streak === 0)
 check('deleting a day moves him', walk([['2026-12-01', 'calm'], ['2026-12-03', 'calm']], '2026-12-03').height < walk([['2026-12-01', 'calm'], ['2026-12-02', 'calm'], ['2026-12-03', 'calm']], '2026-12-03').height)
-const places = [0, 10, 100, 1000, 10000, 1e6].map(height => ({ height, top: Math.round(385 + height * 1.28) })), spots = places.map(stand)
-check('the top always gets further away', places.every((p, i) => p.top > p.height && (!i || p.top - p.height > places[i - 1].top - places[i - 1].height)))
-check('he climbs the painted trail, the mountain grows, and he never arrives', spots.every((s, i) => s.y > 200 && s.y < 910 && s.x > 100 && s.x < 720 && s.size <= 1 && (!i || s.y <= spots[i - 1].y && s.size > spots[i - 1].size)))
+// Days in a row from Jan 1, with or without meditating, then maybe some days off
+const inRow = (n, sits = [], off = 0) => climb(log(Array.from({ length: n }, (_, i) => [addDays('2026-01-01', i), 'calm', 'x', sits])), addDays('2026-01-01', n - 1 + off))
+check('the 5th day in a row counts double, the 6th is back to normal', inRow(5).change === 14 * 2 - 3 && inRow(6).change === 15 - 3)
+check('the 10th counts triple, not double', inRow(10).change === 19 * 3 - 3 && inRow(15).change === 20 * 2 - 3 && inRow(20).change === 20 * 3 - 3)
+check('meditating is doubled and tripled too', inRow(5, [sat(1)]).change === 19 * 2 - 3 && inRow(10, [sat(1)]).change === 24 * 3 - 3)
+const gap = c => c.top - c.height
+check('day 99 is one big climb away, day 100 a few steps, day 101 a bigger mountain', gap(inRow(99)) === 62 && gap(inRow(100)) === 5 && gap(inRow(101)) > 2000 && inRow(101).top > inRow(100).top * 1.9)
+check('the same with meditation every day, and at day 200', gap(inRow(100, [sat(1)])) === 5 && gap(inRow(101, [sat(1)])) > 2000 && gap(inRow(200)) === 5 && gap(inRow(201)) > 2000)
+check('the morning after day 100 he still has it', gap(inRow(100, [], 1)) === 5)
+check('a missed day starts the hundred again, and he keeps his height', gap(inRow(60, [], 2)) === gap(inRow(1)) + 7 && inRow(60, [], 2).height === inRow(60).height - 6)
+const row = Array.from({ length: 220 }, (_, i) => inRow(i + 1)), spots = row.map(stand)
+check('he goes up the trail every day of a hundred', spots.slice(1, 100).every((s, i) => s.y <= spots[i].y))
+check('he stays on the painted trail, the mountain grows, and he never arrives', row.every(c => gap(c) >= 5) && spots.every((s, i) => s.y >= 258 && s.y < 910 && s.x > 100 && s.x < 720 && s.size <= 1 && (!i || s.size > spots[i - 1].size)))
 
 // Saving
 const phone = newPhone(), states = []

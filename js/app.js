@@ -5,7 +5,7 @@ import { backupFile, changedSince, handOver, lastBackup, restore } from './backu
 import { MOODS, large, small } from './moods.js'
 import { fill, forget, takeIn } from './photos.js'
 import { makeBooklet } from './booklet.js'
-import { climb, RULES, stand } from './climb.js'
+import { climb, RULES, stand, times } from './climb.js'
 import { share } from './share.js'
 import { LENGTHS, quoteFor, ring, wakeBell } from './sit.js'
 import { chapters, ENOUGH, lastTime, often, sitting as compare } from './story.js'
@@ -229,10 +229,11 @@ function mountain() {
   const now = climb(days, today())
   if (!now) return ''
   const { height, streak, change, top } = now, { x, y, left, size } = stand(now), wide = 95 / size, n = step => step.toLocaleString('en-US')
+  const counted = days.has(today()) ? times(streak) : 1
   const lately = days.has(today()) ? change > 0 && `Up ${change} today.` : change < 0 && `He slid back ${-change} overnight.`
   return `<figure class="climb"><svg viewBox="0 0 1000 1000" width="${size * 100}%" role="img" aria-label="A small traveler on a mountain trail"><image href="art/mountain.webp" width="1000" height="1000"/><image href="art/climber.webp" x="${x - wide / 2}" y="${y - wide * 1.27}" width="${wide}" height="${wide * 1.385}"${left ? ` transform="matrix(-1 0 0 1 ${2 * x} 0)"` : ''}/></svg>
-    <figcaption><b>${n(height)} steps up</b><p>${[lately, streak > 1 && `${streak} days in a row.`].filter(Boolean).join(' ')}</p>
-    <details><summary>How he climbs</summary><p>An entry takes him ${RULES.entry} steps up. Each day in a row adds one more, up to ${RULES.streak}, and meditating adds ${RULES.meditation}. Every night he slides back ${RULES.slide}. The top is at ${n(top)} now, and it grows as he climbs.</p></details></figcaption></figure>`
+    <figcaption><b>${n(height)} steps up</b><p>${[lately, streak > 1 && `${streak} days in a row${counted > 1 ? `, so today counted ${counted === 2 ? 'double' : 'triple'}` : ''}.`, top - height === RULES.short && `The top is ${RULES.short} steps away.`].filter(Boolean).join(' ')}</p>
+    <details><summary>How he climbs</summary><p>An entry takes him ${RULES.entry} steps up. Each day in a row adds one more, up to ${RULES.streak}, and meditating adds ${RULES.meditation}. Every 5th day in a row counts double and every 10th triple. Every night he slides back ${RULES.slide}.</p><p>The top is at ${n(top)} now. ${RULES.summit} days in a row bring him within ${RULES.short} steps of it, and then the mountain grows.</p></details></figcaption></figure>`
 }
 
 function square(date) {
