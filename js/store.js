@@ -10,4 +10,4 @@ export function keep(list) { list.forEach(day => days.set(day.date, day)); retur
 export function erase(date) { days.delete(date); return saved() }
 export const getPhoto = async id => photos.get(id)
 export const putPhotos = async list => list.forEach(p => photos.set(p.id, p))
-export async function load() { madeUpDays(today()).sort((a, b) => b.date.localeCompare(a.date)).slice(0, { '#none': 0, '#few': 2 }[location.hash] ?? 999).forEach(day => days.set(day.date, day)) }
+export async function load() { const row = Number(location.hash.slice(1)); if (row) { const { addDays } = await import('./dates.js'); for (let i = 0; i < row; i++) { const date = addDays(today(), -i); days.set(date, { date, mood: 'calm', asks: [{ q: 'Q', a: 'A line.' }], free: '', photos: [], drinks: {}, sits: [] }) } return } madeUpDays(today()).sort((a, b) => b.date.localeCompare(a.date)).slice(0, { '#none': 0, '#few': 2 }[location.hash] ?? 999).forEach(day => days.set(day.date, day)) }
