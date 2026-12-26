@@ -176,7 +176,7 @@ function finishSitting(length) {
   const [quote, by] = quoteFor([...days.values()].flatMap(d => d.sits).length)
   save({ ...day, sits: [...day.sits, { at: start, minutes: length, quote, by }] })
   render()
-  sheet(`<div class="enso" style="--done: 1"><img src="${art["enso.webp"]}" alt=""><p>${minutes(length)}</p></div><blockquote>${esc(quote)}<cite>${esc(by)}</cite></blockquote><button class="next" data-act="close">Back to my day</button>`, 'sitting')
+  sheet(`<div class="enso"><img src="${art["enso.webp"]}" alt=""><p>${minutes(length)}</p></div><blockquote>${esc(quote)}<cite>${esc(by)}</cite></blockquote><button class="next" data-act="close">Back to my day</button>`, 'sitting')
 }
 
 // ---------- Looking back ----------
