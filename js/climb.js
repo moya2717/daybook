@@ -30,8 +30,9 @@ export function climb(days, today) {
   return { height, streak, change, top: height + ahead(streak) + RULES.short }
 }
 
-// The painted trail, as points on a mountain 1000 wide and 1000 tall, from the gate to the top.
-const TRAIL = [[150, 905], [330, 868], [560, 842], [700, 795], [610, 738], [430, 703], [350, 655], [470, 604], [620, 564], [664, 514], [560, 468], [470, 432], [486, 382], [562, 346], [590, 302], [546, 258], [524, 214], [540, 120]]
+// The painted trail, as points on a mountain 1000 wide and 1000 tall, from the gate to the snow.
+// The paint goes on to the top, so there's always a bit of trail left above him.
+const TRAIL = [[150, 905], [330, 868], [560, 842], [700, 795], [610, 738], [430, 703], [350, 655], [470, 604], [620, 564], [664, 514], [560, 468], [470, 432], [486, 382], [562, 346], [590, 302], [546, 258]]
 const LEGS = TRAIL.slice(1).map((to, i) => ({ from: TRAIL[i], to, length: Math.hypot(to[0] - TRAIL[i][0], to[1] - TRAIL[i][1]) }))
 const LENGTH = LEGS.reduce((n, leg) => n + leg.length, 0)
 
