@@ -44,7 +44,7 @@ const arrow = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/>
 
 // Each day of the week is named for the moon, fire, water, wood, gold, earth or the sun, stamped here in red.
 const heading = () => `<h1>${weekday(ui.date)} <i class="stamp" lang="ja" aria-hidden="true">${'日月火水木金土'[parse(ui.date).getDay()]}</i></h1><p>${longDate(ui.date)}</p>`
-const garden = name => `<img class="garden" src="${art["garden-" + name + ".webp"]}" width="1000" height="600" alt="">`
+const garden = name => `<img class="garden ${name}" src="${art["garden-" + name + ".webp"]}" width="1000" height="600" alt="">`
 
 function moodPage(day) {
   const late = ui.date === today() && ui.date !== calendarDay()
@@ -258,7 +258,7 @@ function mind() {
   const { sat, not, ready } = compare(days)
   if (!sat.days) return ''
   const group = (name, g) => `<div class="group"><b>${name}</b><p>${g.lighter} of ${g.days} were happy, calm, okay or fired up</p>${tallied(g.often)}</div>`
-  return `<h2>Meditation and your moods</h2>${ready ? `${group('Days you meditated', sat)}${group('Days you didn’t', not)}<p class="late">This counts what happened on the same day. It can’t say which one led to the other.</p>`
+  return `<h2>Meditation and your moods</h2>${ready ? `${group('Days you meditated', sat)}${group('Days you didn’t', not)}<p class="late">This counts every day since you first meditated. It can’t say which one led to the other.</p>`
     : `<p>So far you’ve meditated on ${plural(sat.days, 'day')} and not on ${not.days}. With ${ENOUGH} of each, you’ll see your moods side by side here.</p>`}`
 }
 
