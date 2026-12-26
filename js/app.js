@@ -218,7 +218,7 @@ function numbers() {
   const figure = (picture, n, name, more = '') => n ? `<div><img src="${art[picture + ".webp"]}" width="240" height="240" alt=""><b>${n}</b>${name}${more && `<small>${more}</small>`}</div>` : ''
   const name = kind => DRINKS[kind][drinks[kind] === 1 ? 0 : 1]
   return `${mountain()}${monthBar()}
-    ${list.length ? `<div class="figures">${figure('pages', list.length, list.length === 1 ? 'day' : 'days')}${figure('enso', sat.length, sat.length === 1 ? 'meditation' : 'meditations', minutes(sat.reduce((n, s) => n + s.minutes, 0)))}${Object.keys(DRINKS).map(kind => figure('drink-' + kind, drinks[kind], name(kind))).join('')}</div>
+    ${list.length ? `<div class="figures">${figure('pages', list.length, list.length === 1 ? 'day written' : 'days written')}${figure('enso', sat.length, sat.length === 1 ? 'meditation' : 'meditations', minutes(sat.reduce((n, s) => n + s.minutes, 0)))}${Object.keys(DRINKS).map(kind => figure('drink-' + kind, drinks[kind], name(kind))).join('')}</div>
       <h2>Your moods</h2>${tallied(often(list))}` : '<p>Nothing written this month.</p>'}
     ${mind()}`
 }
@@ -229,9 +229,9 @@ const tallied = moods => `<div class="tallied">${moods.map(m => `<span>${small(m
 function mountain() {
   const now = climb(days, today())
   if (!now) return ''
-  const { height, streak, change, top } = now, { x, y, left, size } = stand(now), n = step => step.toLocaleString('en-US')
+  const { height, streak, change, top } = now, { x, y, left, size } = stand(now), wide = 95 / size, n = step => step.toLocaleString('en-US')
   const lately = days.has(today()) ? change > 0 && `Up ${change} today.` : change < 0 && `He slid back ${-change} overnight.`
-  return `<figure class="climb"><div style="width: ${size * 100}%"><img src="${art["mountain.webp"]}" width="900" height="900" alt="A small traveler on a mountain trail"><img class="climber${left ? ' left' : ''}" src="${art["climber.webp"]}" alt="" style="left: ${x * 100}%; top: ${y * 100}%"></div>
+  return `<figure class="climb"><svg viewBox="0 0 1000 1000" width="${size * 100}%" role="img" aria-label="A small traveler on a mountain trail"><image href="${art["mountain.webp"]}" width="1000" height="1000"/><image href="${art["climber.webp"]}" x="${x - wide / 2}" y="${y - wide * 1.27}" width="${wide}" height="${wide * 1.385}"${left ? ` transform="matrix(-1 0 0 1 ${2 * x} 0)"` : ''}/></svg>
     <figcaption><b>${n(height)} steps up</b><p>${[lately, streak > 1 && `${streak} days in a row.`].filter(Boolean).join(' ')}</p>
     <details><summary>How he climbs</summary><p>An entry takes him ${RULES.entry} steps up. Each day in a row adds one more, up to ${RULES.streak}, and meditating adds ${RULES.meditation}. Every night he slides back ${RULES.slide}. The top is at ${n(top)} now, and it grows as he climbs.</p></details></figcaption></figure>`
 }
