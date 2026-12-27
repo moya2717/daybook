@@ -87,10 +87,12 @@ function dayPage(day) {
 const minutes = n => plural(n, 'minute')
 const sitting = s => `<figure class="sat"><img src="art/enso.webp" width="640" height="640" alt=""><figcaption><b>Meditated for ${minutes(s.minutes)}</b><q>${esc(s.quote)}</q><cite>${esc(s.by)}</cite></figcaption></figure>`
 
+const BRIEF = 70 // letters, for a day that's only passing by
+
 // What you wrote a year, a month or a week ago. Only on today's page, and only when there is something.
 function onThisDay() {
   const back = ui.date === today() && backThen(days, today())
-  return back ? entry(back.day, '', back.when, 70) : ''
+  return back ? entry(back.day, { name: back.when, length: BRIEF }) : ''
 }
 
 // The last time you felt this.
@@ -111,12 +113,21 @@ const cups = day => Object.keys(DRINKS).map(kind => {
 function checkIn({ sleep, habits }) {
   const left = blank(habits).length, now = ui.date === today()
   return `<h2>Hours slept ${now ? 'last night' : 'the night before'}</h2>
-    <div class="hours">${HOURS.map(h => { const on = sleep && Math.floor(sleep) === h; return `<button data-act="slept" data-hour="${h}" aria-pressed="${Boolean(on)}" aria-label="${on ? inHours(sleep) : h} hours">${on ? inHours(sleep) : h}</button>` }).join('')}</div>
+    <div class="hours">${HOURS.map(hour => hourButton(hour, sleep)).join('')}</div>
     <p>${sleep ? `${inHours(sleep)} hours. Tap again ${sleep % 1 ? 'to clear it' : `for ${inHours(sleep + .5)}`}.` : 'Tap one, or skip it.'}</p>
     <h2>Any of these ${now ? 'today' : 'that day'}?</h2>
-    <div class="habits">${Object.keys(HABITS).map(kind => { const said = { true: 'yes', false: 'no' }[habits[kind]] || ''
-      return `<button data-act="habit" data-kind="${kind}" class="${said}" aria-label="${HABITS[kind][0]}: ${said || 'blank'}"><img src="art/habit-${kind}.webp" width="240" height="240" alt=""><b>${HABITS[kind][0]}</b>${said && `<i class="stamp">${said}</i>`}</button>` }).join('')}</div>
+    <div class="habits">${Object.keys(HABITS).map(kind => habitButton(kind, habits[kind])).join('')}</div>
     ${left ? `<div class="rest"><p>One tap for yes, two for no.</p><button class="quiet" data-act="rest">${left === Object.keys(HABITS).length ? 'None of these' : 'No to the rest'}</button></div>` : ''}`
+}
+
+function hourButton(hour, sleep) {
+  const picked = Math.floor(sleep) === hour, hours = inHours(picked ? sleep : hour)
+  return `<button data-act="slept" data-hour="${hour}" aria-pressed="${picked}" aria-label="${hours} hours">${hours}</button>`
+}
+
+function habitButton(kind, answer) {
+  const [name] = HABITS[kind], said = answer === undefined ? '' : answer ? 'yes' : 'no'
+  return `<button data-act="habit" data-kind="${kind}" class="${said}" aria-label="${name}: ${said || 'blank'}"><img src="art/habit-${kind}.webp" width="240" height="240" alt=""><b>${name}</b>${said && `<i class="stamp">${said}</i>`}</button>`
 }
 
 // The copy in data-text is what makes the box grow with your words, with no measuring and no jumping.
@@ -126,7 +137,7 @@ ${esc(text)}</textarea></div></div>`
 
 const remind = () => changedSince(lastBackup()) >= 7 ? `<div class="note"><p>${plural(changedSince(lastBackup()), 'day')} not backed up yet.</p><button data-act="back-up">Back up</button></div>` : ''
 
-const entry = (day, query, name = shortDate(day.date), length) => `<button class="entry" data-act="day" data-date="${day.date}">${small(day.mood)}
+const entry = (day, { query, name = shortDate(day.date), length } = {}) => `<button class="entry" data-act="day" data-date="${day.date}">${small(day.mood)}
   <span><b>${name}${day.starred ? STAR : ''}</b>${esc(excerpt(day, query, length) || felt(day))}</span>${day.photos.length ? `<img data-photo="${day.photos[0].id}" data-size="small" alt="">` : ''}</button>`
 
 function type(el) {
@@ -221,13 +232,14 @@ function everyDay() {
     <div class="page" id="found">${results()}</div>`
 }
 
-const results = () => ui.query.trim() ? found(search(days, ui.query).filter(day => !ui.stars || day.starred)) : ui.stars ? favorites() : month()
-const found = list => list.length ? `<p>${plural(list.length, 'day')} found</p>${list.slice(0, 100).map(d => entry(d, ui.query)).join('')}${list.length > 100 ? '<p>Showing the newest 100. Add a word to narrow it down.</p>' : ''}` : `<p>Nothing mentions “${esc(ui.query.trim())}”.</p>`
+const results = () => ui.query.trim() ? found(search(days, ui.query).filter(day => day.starred || !ui.stars)) : ui.stars ? favorites() : month()
+const found = list => list.length ? `<p>${plural(list.length, 'day')} found</p>${list.slice(0, 100).map(d => entry(d, { query: ui.query })).join('')}${list.length > 100 ? '<p>Showing the newest 100. Add a word to narrow it down.</p>' : ''}` : `<p>Nothing mentions “${esc(ui.query.trim())}”.</p>`
 
-const favorites = () => {
+const NO_STARS = 'No stars yet. Open a day you loved and tap the star beside its painting.'
+function favorites() {
   const list = starred(days).reverse()
   return list.length ? `<div class="month"><h2>${plural(list.length, 'starred day')}</h2><button class="quiet" data-act="show" data-view="booklet" data-kind="stars">Make a booklet</button></div>${list.map(d => entry(d)).join('')}`
-    : '<p>No stars yet. Open a day you loved and tap the star beside its painting.</p>'
+    : `<p>${NO_STARS}</p>`
 }
 
 const written = () => newestFirst(days).filter(d => d.date.startsWith(ui.month))
@@ -246,13 +258,29 @@ function month() {
 
 function numbers() {
   if (!days.size) return '<p>Write your first day and your numbers start here.</p>'
-  const list = written(), drinks = total(list), sat = list.flatMap(d => d.sits), again = closest(list).filter(c => c.n > 1).slice(0, 5)
-  const figure = (picture, n, name, more = '') => n ? `<div><img src="art/${picture}.webp" width="240" height="240" alt=""><b>${n}</b>${name}${more && `<small>${more}</small>`}</div>` : ''
-  const name = kind => DRINKS[kind][drinks[kind] === 1 ? 0 : 1]
+  const list = written()
   return `${mountain()}${monthBar()}
-    ${list.length ? `<div class="figures">${figure('pages', list.length, list.length === 1 ? 'day written' : 'days written')}${figure('enso', sat.length, sat.length === 1 ? 'meditation' : 'meditations', minutes(sat.reduce((n, s) => n + s.minutes, 0)))}${Object.keys(DRINKS).map(kind => figure('drink-' + kind, drinks[kind], name(kind))).join('')}${figure('habit-sleep', slept(list) && inHours(slept(list)), 'hours a night')}${Object.keys(HABITS).map(kind => figure('habit-' + kind, did(list, kind), `${did(list, kind) === 1 ? 'day' : 'days'} you ${HABITS[kind][1]}`)).join('')}</div>
-      <h2>Your moods</h2>${tallied(often(list))}${again.length ? `<p class="late">Words you came back to: ${esc(again.map(c => `${c.word.toLowerCase()} ${c.n}`).join(', '))}.</p>` : ''}` : '<p>Nothing written this month.</p>'}
+    ${list.length ? `<div class="figures">${figures(list)}</div><h2>Your moods</h2>${tallied(often(list))}${cameBack(list)}` : '<p>Nothing written this month.</p>'}
     ${mind()}`
+}
+
+// A painting, a number and what it counts. Nothing shows when there's nothing to count.
+const figure = (picture, n, name, more = '') => n ? `<div><img src="art/${picture}.webp" width="240" height="240" alt=""><b>${n}</b>${name}${more && `<small>${more}</small>`}</div>` : ''
+
+function figures(list) {
+  const drinks = total(list), sat = list.flatMap(d => d.sits), hours = slept(list), named = (n, one, many) => n === 1 ? one : many
+  return [
+    figure('pages', list.length, named(list.length, 'day written', 'days written')),
+    figure('enso', sat.length, named(sat.length, 'meditation', 'meditations'), minutes(sat.reduce((n, s) => n + s.minutes, 0))),
+    ...Object.keys(DRINKS).map(kind => figure('drink-' + kind, drinks[kind], named(drinks[kind], ...DRINKS[kind]))),
+    figure('habit-sleep', hours && inHours(hours), 'hours a night'),
+    ...Object.keys(HABITS).map(kind => { const n = did(list, kind); return figure('habit-' + kind, n, `${named(n, 'day', 'days')} you ${HABITS[kind][1]}`) }),
+  ].join('')
+}
+
+function cameBack(list) {
+  const words = closest(list).filter(c => c.n > 1).slice(0, 5)
+  return words.length ? `<p class="late">Words you came back to: ${esc(words.map(c => `${c.word.toLowerCase()} ${c.n}`).join(', '))}.</p>` : ''
 }
 
 const tallied = moods => `<div class="tallied">${moods.map(m => `<span>${small(m.mood)}${m.n}</span>`).join('')}</div>`
@@ -292,9 +320,12 @@ function story() {
 function together() {
   const { found, ready, started } = patterns(days)
   if (!found.length && !started) return ''
+  const note = found.length ? 'These are patterns in your days. They can’t say which one led to the other.'
+    : ready ? 'Nothing stands out so far. Your story will say so when something does.'
+    : `Your story will point out what tends to go together once it has ${EACH} days with something and ${EACH} without. Days you leave blank don’t count either way.`
   return `<div class="together"><h2>What goes together</h2>
-    ${found.map(p => `<div><h3>${p.name}</h3><p>${p.text}</p>${p.example ? entry(p.example, '', undefined, 70) : ''}</div>`).join('')}
-    <p class="late">${found.length ? 'These are patterns in your days. They can’t say which one led to the other.' : ready ? 'Nothing stands out so far. Your story will say so when something does.' : `Your story will point out what tends to go together once it has ${EACH} days with something and ${EACH} without. Days you leave blank don’t count either way.`}</p></div>`
+    ${found.map(p => `<div><h3>${p.name}</h3><p>${p.text}</p>${p.example ? entry(p.example, { length: BRIEF }) : ''}</div>`).join('')}
+    <p class="late">${note}</p></div>`
 }
 
 function mind() {
@@ -319,7 +350,7 @@ function booklet() {
       <div class="choices books">${Object.keys(BOOKS).map(k => `<button data-act="kind" data-kind="${k}" aria-pressed="${ui.book.kind === k}">${BOOKS[k]}</button>`).join('')}</div>
       <div class="month"><h2>${ui.book.title}</h2>${ui.book.kind === 'stars' ? '' : `<div class="arrows"><button data-act="turn" data-to="${addDays(ui.book.from, -1)}" aria-label="Earlier">${arrow('M15 5 L8 12 L15 19')}</button>
         <button data-act="turn" data-to="${addDays(ui.book.to, 1)}" aria-label="Later" ${ui.book.to >= calendarDay() ? 'disabled' : ''}>${arrow('M9 5 L16 12 L9 19')}</button></div>`}</div>
-      <p>${list.length ? `${plural(list.length, 'day')}${count ? ` and ${plural(count, 'picture')}` : ''}, in order, with a cover.` : ui.book.kind === 'stars' ? 'No stars yet. Open a day you loved and tap the star beside its painting.' : 'Nothing written here yet.'}</p>
+      <p>${list.length ? `${plural(list.length, 'day')}${count ? ` and ${plural(count, 'picture')}` : ''}, in order, with a cover.` : ui.book.kind === 'stars' ? NO_STARS : 'Nothing written here yet.'}</p>
       ${list.length ? '<button class="next" data-act="make">Make it</button>' : ''}
       ${list.map(d => entry(d)).join('')}
     </section>`
@@ -366,7 +397,7 @@ const actions = {
     const day = days.get(ui.date), mood = el.dataset.mood
     save(day ? changeMood(days, day, mood) : start(days, ui.date, mood))
     openDay(ui.date)
-    sheet(`${small(mood)}<h2>${MOODS[mood]}. Is there a closer word?</h2><div class="choices">${CLOSER[mood].map(word => `<button data-act="closer" data-word="${word}" aria-pressed="${days.get(ui.date).closer === word}">${word}</button>`).join('')}</div><button class="quiet" data-act="closer" data-word="">Just ${MOODS[mood].toLowerCase()}</button>`, 'closer')
+    askCloser(days.get(ui.date))
   },
   closer: el => { save({ ...days.get(ui.date), closer: el.dataset.word }); actions.close(); render() },
   drink: ({ dataset: { kind, by } }) => {
@@ -442,6 +473,11 @@ const actions = {
   close: () => $('#sheet').close(),
 }
 
+const askCloser = ({ mood, closer }) => sheet(`${small(mood)}<h2>${MOODS[mood]}. Is there a closer word?</h2>
+  <div class="choices">${CLOSER[mood].map(word => `<button data-act="closer" data-word="${word}" aria-pressed="${closer === word}">${word}</button>`).join('')}</div>
+  <button class="quiet" data-act="closer" data-word="">Just ${MOODS[mood].toLowerCase()}</button>`, 'closer')
+
+// Keeps a tap on sleep or a habit, and leaves you on the button you tapped.
 function check(change, tapped) {
   save({ ...days.get(ui.date), ...change })
   $('#check-in').innerHTML = checkIn(days.get(ui.date))

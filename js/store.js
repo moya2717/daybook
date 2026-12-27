@@ -1,6 +1,8 @@
 // Your days and their pictures, kept on this phone in IndexedDB. The days are all loaded into memory at launch;
 // every keystroke goes to memory at once and to the phone right behind it. Pictures stay on disk until they're shown.
 // Nothing here talks to a network.
+import { UNTOUCHED } from './journal.js'
+
 export const days = new Map()
 
 let db
@@ -21,7 +23,7 @@ async function open() {
 export async function load() {
   await open()
   days.clear()
-  for (const day of await request(db.transaction('days').objectStore('days').getAll())) days.set(day.date, { closer: '', photos: [], drinks: {}, sits: [], sleep: null, habits: {}, starred: false, ...day })
+  for (const day of await request(db.transaction('days').objectStore('days').getAll())) days.set(day.date, { ...UNTOUCHED, ...day })
   await sweep()
   navigator.storage?.persist?.()
 }
