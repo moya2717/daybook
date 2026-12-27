@@ -83,7 +83,7 @@ button.star svg { width: 30px }
 .check-in p + h2 { margin-top: 12px }
 .hours { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin: 0 -8px }
 .hours button { height: 48px; border-radius: 9px 5px 8px 5px; background: var(--sheet); font: 400 19px/1 var(--brush) }
-.hours [aria-pressed=true] { background: var(--ink); color: var(--paper) }
+.hours [aria-pressed=true] { letter-spacing: -1px; background: var(--ink); color: var(--paper) }
 .habits { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 8px }
 .habits button { position: relative; flex: 0 1 calc(33.3% - 8px); min-width: max-content }
 .habits img { height: 72px; width: auto; margin: 0 auto; transition: transform .15s }
@@ -189,7 +189,8 @@ summary::-webkit-details-marker { display: none }
 
 .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
 .choices button { padding: 8px 6px; background: var(--sheet) }
-.books { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+.books { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px }
+.books button { padding: 8px 0; font-size: 17px }
 .choices [aria-pressed=true] { background: var(--ink); color: var(--paper) }
 
 nav { position: fixed; inset: auto 0 0; z-index: 1; height: var(--bar); padding-bottom: env(safe-area-inset-bottom); background: var(--paper); display: flex; justify-content: center; border-top: 1px solid rgb(33 28 24 / .18) }

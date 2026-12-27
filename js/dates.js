@@ -11,7 +11,8 @@ export const calendarDay = (now = new Date()) => key(now)
 
 export const weekday = date => parse(date).toLocaleDateString('en-US', { weekday: 'long' })
 export const longDate = date => parse(date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
-export const shortDate = date => parse(date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+// Long ago, a date needs its year.
+export const shortDate = date => parse(date).toLocaleDateString('en-US', date < addDays(today(), -300) ? { month: 'short', day: 'numeric', year: 'numeric' } : { weekday: 'short', month: 'short', day: 'numeric' })
 export const monthName = month => parse(month + '-01').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
 export const addMonths = (month, n) => { const d = parse(month + '-01'); d.setMonth(d.getMonth() + n); return key(d).slice(0, 7) }
 

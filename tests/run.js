@@ -148,7 +148,8 @@ const nightcap = patterns(diary(40, i => ({ habits: { drink: i % 4 === 0 }, slee
 check('a drink is set beside the sleep that came after it, not before', nightcap?.text === 'On 10 nights after you drank, you slept about 5 hours. On 29 nights after you didn’t, about 7½.')
 check('a missed day breaks the pair', !patterns(new Map([...diary(40, i => ({ habits: { drink: i % 4 === 0 }, sleep: i % 4 === 1 ? 5 : 7.5 }))].filter((_, i) => i % 4 !== 1))).found.length)
 check('meditation counts from the first sitting on', names(diary(60, i => ({ mood: i < 20 || i % 2 ? 'down' : 'calm', sits: i >= 20 && i % 2 === 0 ? [sat(i + 1)] : [] }))).join() === 'Meditating and your mood')
-check('never more than three at once', patterns(diary(60, i => ({ sleep: i % 2 ? 8 : 5, mood: i % 2 ? 'happy' : 'down', habits: { drink: i % 2 === 0, smoke: i % 2 === 0, junk: i % 2 === 0, stretch: i % 2 === 1, work: i % 2 === 1 } }))).found.length === 3)
+const busy = patterns(diary(60, i => ({ sleep: i % 2 ? 8 : 5, mood: i % 2 ? 'happy' : 'down', habits: { drink: i % 2 === 0, smoke: i % 2 === 0, junk: i % 2 === 0, stretch: i % 2 === 1, work: i % 2 === 1 } }))).found
+check('never more than three at once, each with a different day', busy.length === 3 && new Set(busy.map(p => p.example.date)).size === 3)
 // Sixty days of coin flips, two hundred times over: with nothing to find, it should nearly always say nothing.
 let seed = 1
 const flip = () => (seed = seed * 48271 % 2147483647) / 2147483647

@@ -61,13 +61,15 @@ export function patterns(days) {
   }).filter(p => p.ready)
   const found = compared.map(p => ({ ...p, gap: mean(p.on) - mean(p.off), apart: apart(p.on, p.off) }))
     .filter(p => p.apart >= RARE && Math.abs(p.gap) >= p.outcome.gap).sort((a, b) => b.apart - a.apart).slice(0, MOST).map(tell)
+  const shown = new Set() // each pattern shows a different day, where there is one
+  for (const p of found) { p.example = p.examples.find(day => !shown.has(day)) || p.examples[0]; shown.add(p.example) }
   return { found, ready: compared.length > 0, started: list.some(logged) }
 }
 
-// The pattern in words, and the newest of your own days that shows it.
+// The pattern in words, and your own days that show it, the newest first.
 function tell({ side, outcome, next = 'On days', on, off, days, gap }) {
   const when = (list, what) => `${next.replace('#', list.length)} ${what}`
   const [yes, no] = side.full || [when(on, side.on), when(off, side.off)], [first, second] = outcome.say(on, off), middle = mean([...on, ...off])
   return { name: `${side.name} and ${outcome.name}`, text: `${yes}, ${first}. ${no}, ${second}.`,
-    example: days.find(({ day, value }) => written(day).length && (value - middle) * gap > 0)?.day }
+    examples: days.filter(({ day, value }) => written(day).length && (value - middle) * gap > 0).map(({ day }) => day) }
 }

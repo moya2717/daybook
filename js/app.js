@@ -245,12 +245,12 @@ function month() {
 
 function numbers() {
   if (!days.size) return '<p>Write your first day and your numbers start here.</p>'
-  const list = written(), drinks = total(list), sat = list.flatMap(d => d.sits)
+  const list = written(), drinks = total(list), sat = list.flatMap(d => d.sits), again = closest(list).filter(c => c.n > 1).slice(0, 5)
   const figure = (picture, n, name, more = '') => n ? `<div><img src="art/${picture}.webp" width="240" height="240" alt=""><b>${n}</b>${name}${more && `<small>${more}</small>`}</div>` : ''
   const name = kind => DRINKS[kind][drinks[kind] === 1 ? 0 : 1]
   return `${mountain()}${monthBar()}
     ${list.length ? `<div class="figures">${figure('pages', list.length, list.length === 1 ? 'day written' : 'days written')}${figure('enso', sat.length, sat.length === 1 ? 'meditation' : 'meditations', minutes(sat.reduce((n, s) => n + s.minutes, 0)))}${Object.keys(DRINKS).map(kind => figure('drink-' + kind, drinks[kind], name(kind))).join('')}${figure('habit-sleep', slept(list) && inHours(slept(list)), 'hours a night')}${Object.keys(HABITS).map(kind => figure('habit-' + kind, did(list, kind), `${did(list, kind) === 1 ? 'day' : 'days'} you ${HABITS[kind][1]}`)).join('')}</div>
-      <h2>Your moods</h2>${tallied(often(list))}${closest(list).length ? `<p class="late">The closest words: ${esc(closest(list).slice(0, 5).map(c => `${c.word.toLowerCase()} ${c.n}`).join(', '))}.</p>` : ''}` : '<p>Nothing written this month.</p>'}
+      <h2>Your moods</h2>${tallied(often(list))}${again.length ? `<p class="late">Words you came back to: ${esc(again.map(c => `${c.word.toLowerCase()} ${c.n}`).join(', '))}.</p>` : ''}` : '<p>Nothing written this month.</p>'}
     ${mind()}`
 }
 
