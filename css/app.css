@@ -234,7 +234,8 @@ dialog .quiet { justify-self: center }
 .dark .sitting { --paper: #050408; --ink: #a59dac; --soft: #8d8597 }
 .dark .viewer { --fill: #050408 }
 
-/* Its spirits glow far behind the words. They swim somewhere else when you change pages, then hold still while you write. */
+/* Its spirits glow far behind the words. They swim somewhere else when you change pages, then rest. The hummingbird comes darting
+   in each time, looks around for a quarter of a minute and settles, and it waits while you write. */
 .dark body { isolation: isolate }
 .dark #night { display: block; position: fixed; z-index: -1; inset: 0; overflow: hidden }
 #night i { position: absolute; width: 200px; height: 200px; background-size: contain; opacity: .2; transition: transform 9s cubic-bezier(.3, 0, .2, 1) }
@@ -243,15 +244,26 @@ dialog .quiet { justify-self: center }
 .koi { background-image: url(../art/night-koi.webp); transform: translate(-6vw, 66vh) rotate(-6deg) }
 .steam { background-image: url(../art/night-steam.webp); transform: translate(110vw, 20vh) }
 .snail { background-image: url(../art/night-snail.webp); transform: translate(110vw, 70vh) }
+.hummingbird { background-image: url(../art/night-hummingbird.webp) }
+#night .hummingbird { width: 132px; height: 132px; transform: translate(60vw, 74vh); animation: dart 16s ease-in-out }
+.hummingbird::before { content: ''; position: absolute; inset: 0; background: url(../art/night-wings.webp) 0 0 / contain; transform-origin: 50% 43%; animation: beat .11s ease-in-out 144 alternate }
+.typing .hummingbird, .typing .hummingbird::before { animation-play-state: paused }
+@keyframes beat { to { transform: scaleY(.12) } }
+@keyframes dart {
+  0% { translate: 60vw -20vh } 7%, 30% { translate: -8vw -30vh } 18% { translate: -8vw -28.5vh }
+  34%, 55% { translate: -46vw -14vh } 45% { translate: -45vw -12.5vh }
+  59%, 80% { translate: -14vw -44vh } 70% { translate: -15vw -42.5vh }
+}
 [data-view=back] .lantern { transform: translate(-24vw, 60vh) rotate(-10deg) }
 [data-view=back] .moth { transform: translate(64vw, 36vh) rotate(18deg) }
 [data-view=back] .koi { transform: translate(-70vw, 40vh) rotate(10deg) }
 [data-view=back] .snail { transform: translate(48vw, 70vh) }
+[data-view=back] #night .hummingbird { transform: translate(60vw, 60vh) }
 [data-view=safe] .lantern { transform: translate(120vw, 10vh) rotate(20deg) }
 [data-view=safe] .moth { transform: translate(-70vw, 0) rotate(-30deg) }
 [data-view=safe] .koi { transform: translate(52vw, 40vh) rotate(6deg) }
 [data-view=safe] .steam { transform: translate(-8vw, 60vh) rotate(-8deg) }
-[data-view=booklet] .moth { transform: translate(56vw, 56vh) rotate(12deg) }
+[data-view=booklet] .moth { transform: translate(56vw, 44vh) rotate(12deg) }
 [data-view=booklet] .lantern { transform: translate(-14vw, 34vh) rotate(-6deg) }
 [data-view=booklet] .koi { transform: translate(110vw, 80vh) }
 
