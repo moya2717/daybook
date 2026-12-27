@@ -1,5 +1,5 @@
 // What your days say when you put them side by side. All of it is counted or copied from your own entries, on the phone.
-import { period } from './dates.js'
+import { addDays, addMonths, period } from './dates.js'
 import { newestFirst, written } from './journal.js'
 import { felt, MOODS } from './moods.js'
 import { tally, total } from './tea.js'
@@ -24,6 +24,16 @@ export function lastTime(days, day) {
   if (!then) return null
   const after = !LIGHTER.includes(day.mood) && before.filter(d => d.date > then.date && d.mood !== then.mood && LIGHTER.includes(d.mood)).at(-1), n = after && gap(then.date, after.date)
   return { then, name: near ? `were ${day.closer.toLowerCase()}` : `felt ${MOODS[day.mood].toLowerCase()}`, after: after ? `${n === 1 ? 'The next day' : `${NUMBERS[n] ? NUMBERS[n][0].toUpperCase() + NUMBERS[n].slice(1) : n} days later`} you were ${felt(after).toLowerCase()}.` : '' }
+}
+
+// On this day: what you wrote years, a month or a week ago, the longest ago first. Only lighter days come back by
+// themselves. A hard one waits in Look back until you go and find it.
+export function backThen(days, today) {
+  const year = Number(today.slice(0, 4)), first = Number([...days.keys()].sort()[0]?.slice(0, 4))
+  const years = Array.from({ length: Math.max(0, year - first) || 0 }, (_, i) => year - first - i)
+  return [...years.map(n => [n === 1 ? 'A year ago today' : `${n} years ago today`, `${year - n}${today.slice(4)}`]),
+    ['A month ago today', addMonths(today.slice(0, 7), -1) + today.slice(7)], ['A week ago today', addDays(today, -7)]]
+    .map(([when, date]) => ({ when, day: days.get(date) })).find(({ day }) => day && LIGHTER.includes(day.mood) && (written(day).length || day.photos.length))
 }
 
 // Days you sat beside days you didn't, since the first time you sat. It waits for five of each, because less than that is only chance.

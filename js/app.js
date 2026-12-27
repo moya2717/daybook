@@ -8,7 +8,7 @@ import { makeBooklet } from './booklet.js'
 import { climb, RULES, stand, times } from './climb.js'
 import { share } from './share.js'
 import { LENGTHS, quoteFor, ring, wakeBell } from './sit.js'
-import { chapters, closest, ENOUGH, lastTime, often, sitting as compare } from './story.js'
+import { backThen, chapters, closest, ENOUGH, lastTime, often, sitting as compare } from './story.js'
 import { count, DRINKS, saying, tally, total } from './tea.js'
 import { blank, did, HABITS, HOURS, inHours, logged, noToTheRest, slept, tapHabit, tapHour } from './habits.js'
 import { ENOUGH as EACH, patterns } from './patterns.js'
@@ -50,7 +50,7 @@ const garden = name => `<img class="garden ${name}" src="art/garden-${name}.webp
 function moodPage(day) {
   const late = ui.date === today() && ui.date !== calendarDay()
   return `<header>${heading()}${arrows()}</header>${garden('today')}
-    <section class="page"><h2>What mood ${ui.date === today() ? 'are you in' : 'were you in'}?</h2>
+    <section class="page">${onThisDay()}<h2>What mood ${ui.date === today() ? 'are you in' : 'were you in'}?</h2>
       ${late ? `<p class="late">It’s past midnight, so this is still ${weekday(ui.date)}. The right arrow starts ${weekday(calendarDay())}.</p>` : ''}
       <div class="moods">${Object.keys(MOODS).map(m => `<button data-act="mood" data-mood="${m}" ${day?.mood === m ? 'aria-pressed="true"' : ''}>${small(m)}<b aria-hidden="true">${MOODS[m]}</b></button>`).join('')}</div>
     </section>`
@@ -69,6 +69,7 @@ function dayPage(day) {
       ${box('free', 'Free thought', day.free)}
       <div class="check-in" id="check-in">${checkIn(day)}</div>
       <label class="next add" id="adding">Add pictures<input type="file" id="add" accept="image/*" multiple></label>
+      ${onThisDay()}
       ${echo(day)}
       <figure class="master"><img src="art/tea-master.webp" width="600" height="600" alt="An old mountain goat in a robe, holding a cup of tea"><blockquote>${saying(day)}</blockquote></figure>
       ${ui.date === today() ? '<button class="next add" data-act="sit">Meditate for a while</button>' : ''}
@@ -81,6 +82,12 @@ function dayPage(day) {
 
 const minutes = n => plural(n, 'minute')
 const sitting = s => `<figure class="sat"><img src="art/enso.webp" width="640" height="640" alt=""><figcaption><b>Meditated for ${minutes(s.minutes)}</b><q>${esc(s.quote)}</q><cite>${esc(s.by)}</cite></figcaption></figure>`
+
+// What you wrote a year, a month or a week ago. Only on today's page, and only when there is something.
+function onThisDay() {
+  const back = ui.date === today() && backThen(days, today())
+  return back ? `<div class="echo"><h2>${back.when}</h2>${entry(back.day)}</div>` : ''
+}
 
 // The last time you felt this.
 function echo(day) {

@@ -8,7 +8,7 @@ import { CLOSER, MOODS } from '../js/moods.js'
 import { saying, tally, total } from '../js/tea.js'
 import { QUOTES, quoteFor, seated } from '../js/sit.js'
 import { climb, stand } from '../js/climb.js'
-import { chapters, closest, lastTime, opening, sitting } from '../js/story.js'
+import { backThen, chapters, closest, lastTime, opening, sitting } from '../js/story.js'
 import { HABITS, inHours, noToTheRest, tapHabit, tapHour } from '../js/habits.js'
 import { ENOUGH, patterns } from '../js/patterns.js'
 import { layOut, makePDF, rows, wrap } from '../js/booklet.js'
@@ -106,6 +106,17 @@ check('too few days to compare says so', !sitting(felt).ready && !sitting(new Ma
 const book = chapters(felt)
 check('a chapter for each week, named for its visitor', book.length === 2 && book[0].name === 'The Week of the One-Eyed Umbrella' && book[1].number === 2 && book[0].lines.map(l => l.date).join() === '2026-12-01,2026-12-03,2026-12-04')
 check('openings end on whole sentences', opening('One. Two is longer! Three?', 10) === 'One.' && opening('no full stop') === 'no full stop' && opening('') === '' && opening('word '.repeat(200)).endsWith('…') && opening('It cost 3.50 today. Then home.', 20) === 'It cost 3.50 today.')
+
+// On this day
+const past = log([['2025-12-26', 'happy', 'Two years'], ['2026-12-26', 'calm', 'One year'], ['2027-11-26', 'okay', 'A month'], ['2027-12-19', 'fired', 'A week']])
+const backTo = (list, now = '2027-12-26') => { const back = backThen(list, now); return back && `${back.when}: ${back.day.asks[0].a}` }
+const without = (...dates) => new Map([...past].filter(([date]) => !dates.includes(date)))
+check('the longest ago comes back first', backTo(past) === '2 years ago today: Two years' && backTo(without('2025-12-26')) === 'A year ago today: One year')
+check('then a month, then a week', backTo(without('2025-12-26', '2026-12-26')) === 'A month ago today: A month' && backTo(without('2025-12-26', '2026-12-26', '2027-11-26')) === 'A week ago today: A week')
+check('nothing on a day with no such day, or in an empty book', !backTo(past, '2027-12-25') && !backTo(none) && !backTo(log([['2027-12-26', 'happy']])))
+check('a hard day never comes back by itself, and the next one does', Object.keys(MOODS).filter(m => backTo(log([['2027-12-19', m]]))).join() === 'fired,happy,calm,okay' && backTo(new Map([...past, ['2025-12-26', { ...past.get('2025-12-26'), mood: 'heartbroken' }]])) === 'A year ago today: One year')
+check('an empty day does not come back', !backTo(log([['2027-12-19', 'happy', ' ']])))
+check('months and years with a day missing', !backTo(log([['2027-02-28', 'happy']]), '2027-03-31') && !backTo(log([['2027-03-01', 'happy']]), '2028-02-29'))
 
 // Sleep and habits
 check('an hour, its half, then blank', tapHour(null, 7) === 7 && tapHour(7, 7) === 7.5 && tapHour(7.5, 7) === null && tapHour(7.5, 6) === 6 && inHours(7.5) === '7½' && inHours(8) === '8')
