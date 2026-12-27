@@ -1,7 +1,7 @@
 // Your days as a small book: a PDF made on the phone, half-letter pages, so it reads well on a screen and prints two
 // pages to a sheet. Each page is painted on a canvas and stored as a picture, so it looks the same everywhere.
 import { longDate, weekday } from './dates.js'
-import { MOODS, painting } from './moods.js'
+import { felt, painting } from './moods.js'
 import { openLarge } from './photos.js'
 import { tally } from './tea.js'
 
@@ -54,7 +54,7 @@ export function layOut(days, title, measure) {
     if (i) { y += 26; room(150) }
     page.push({ kind: 'art', src: painting(day.mood), x: PAGE.w - EDGE.x - 74, y: y - 8, w: 74, h: 74 })
     page.push({ kind: 'text', text: weekday(day.date), x: EDGE.x, y: y + 24, font: `26px ${BRUSH}`, color: INK })
-    page.push({ kind: 'text', text: `${longDate(day.date)}  ·  ${MOODS[day.mood]}${day.closer && `, ${day.closer.toLowerCase()}`}`, x: EDGE.x, y: y + 42, font: `10px ${BRUSH}`, color: SOFT })
+    page.push({ kind: 'text', text: `${longDate(day.date)}  ·  ${felt(day)}`, x: EDGE.x, y: y + 42, font: `10px ${BRUSH}`, color: SOFT })
     if (tally(day.drinks)) page.push({ kind: 'text', text: tally(day.drinks), x: EDGE.x, y: y + 57, font: `10px ${BRUSH}`, color: SOFT })
     y += 70
     rows(day.photos, WIDTH).forEach(row => { room(row.h + 8); row.photos.forEach(p => page.push({ kind: 'photo', ...p, x: EDGE.x + p.x, y })); y += row.h + 8 })
