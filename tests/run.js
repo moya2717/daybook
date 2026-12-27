@@ -10,7 +10,7 @@ import { QUOTES, quoteFor, seated } from '../js/sit.js'
 import { climb, stand } from '../js/climb.js'
 import { backThen, chapters, closest, heavy, lastTime, opening, sitting } from '../js/story.js'
 import { blank, HABITS, inHours, noToTheRest, tapHabit, tapHour } from '../js/habits.js'
-import { due, end, ENDINGS, openedOn, score, seal, sealAgain } from '../js/jar.js'
+import { due, end, ENDINGS, openedOn, reply, score, seal, sealAgain } from '../js/jar.js'
 import { says, SPIRITS } from '../js/spirits.js'
 import { reborn, tender } from '../js/reborn.js'
 import { scripture, signs } from '../js/faith.js'
@@ -173,6 +173,7 @@ check('one a day, the oldest first', due(jars(second, worried), '2027-01-05').wo
 check('answering one leaves the others and the words alone', end(second, 12, 'half', '2027-01-06').worries.map(w => w.ended).join() === 'half,' && answered.worries[0].text === 'The talk goes badly')
 check('too soon to say puts it back for another month', sealAgain(worried, 11, '2026-12-31').worries[0].opens === '2027-01-30' && !due(jars(sealAgain(worried, 11, '2026-12-31')), '2027-01-29'))
 check('the score, without the ones you let go', score(jars(answered, end(end(second, 12, 'half', '2027-01-06'), 13, 'gone', '2027-01-07'))) === 'Of 2 worries opened, none came true and 1 sort of did.' && score(jars(second)) === '2 still sealed.' && score(jars(end(worried, 11, 'yes', '2027-01-01'))) === 'Of 1 worry opened, 1 came true.' && score(none) === '')
+check('it never jokes about a grave one', reply('half', 'Mom’s surgery goes badly') === 'Thank you for telling the jar.' && reply('half', 'The talk') === ENDINGS.half[2])
 check('two entries for one day: keeps each worry once', merge({ ...mine, worries: second.worries }, { ...both, createdAt: 3, worries: [...second.worries.slice(1), ...worried.worries] }).worries.map(w => w.at).join() === '12,13,11')
 check('worries stay out of search, the story and booklets', !search(jars(second), 'rent').length && !JSON.stringify({ ...chapters(jars(second))[0], days: 0 }).includes('rent') && !JSON.stringify(layOut([second], 'x', t => t.length)).includes('rent'))
 

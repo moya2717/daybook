@@ -2,6 +2,7 @@
 // from the week's own days, so an old week keeps its creature unless you change what's in it.
 import { addDays, weekday } from './dates.js'
 import { did, slept } from './habits.js'
+import { written } from './journal.js'
 import { grave, often } from './story.js'
 import { total } from './tea.js'
 
@@ -40,7 +41,7 @@ const VERDICTS = {
 }
 
 // A week with real grief in it, or mostly low days, gets no joke.
-export const tender = week => week.some(d => d.mood === 'heartbroken' || grave(d)) || week.filter(d => d.mood === 'down').length * 2 >= week.length
+export const tender = week => week.some(d => d.mood === 'heartbroken' || grave(written(d).join('\n'))) || week.filter(d => d.mood === 'down').length * 2 >= week.length
 
 // The same choice every time for the same week, and a new one the week after.
 export const turn = (list, from) => list[Math.floor(Date.parse(from) / 6048e5) % list.length]

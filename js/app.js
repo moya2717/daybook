@@ -8,7 +8,7 @@ import { makeBooklet } from './booklet.js'
 import { climb, RULES, stand, times } from './climb.js'
 import { share } from './share.js'
 import { LENGTHS, quoteFor, ring, wakeBell } from './sit.js'
-import { due, end, ENDINGS, JAR_MOODS, openedOn, score, seal, sealAgain } from './jar.js'
+import { due, end, ENDINGS, JAR_MOODS, openedOn, reply, score, seal, sealAgain } from './jar.js'
 import { backThen, chapters, closest, ENOUGH, heavy, lastTime, LIGHTER, often, sitting as compare } from './story.js'
 import { count, DRINKS, saying, tally, total } from './tea.js'
 import { blank, did, HABITS, HOURS, inHours, logged, noToTheRest, slept, tapHabit, tapHour } from './habits.js'
@@ -100,7 +100,7 @@ const BRIEF = 70 // letters, for a day that's only passing by
 function surprise(day) {
   if (ui.date !== today() || openedOn(days, today())) return ''
   const ripe = (!day || LIGHTER.includes(day.mood)) && due(days, today()), back = backThen(days, today())
-  return ripe ? jarred(ripe, 'The jar is rattling', 'A worry you sealed a month ago wants out.') : back ? entry(back.day, { name: back.when, length: BRIEF }) : ''
+  return ripe ? jarred(ripe, 'The jar is rattling', `A worry from ${shortDate(ripe.day.date)} wants out.`) : back ? entry(back.day, { name: back.when, length: BRIEF }) : ''
 }
 
 // A sealed worry shows only its jar. The words are one tap away, any time.
@@ -510,9 +510,10 @@ const actions = {
       <div class="choices">${['yes', 'half', 'no'].map(key => answer(key, ENDINGS[key][0])).join('')}${answer('', 'Too soon')}</div>${answer('gone', ENDINGS.gone[0], 'quiet')}`, 'jar')
   },
   'end-worry': ({ dataset: { date, at, end: how } }) => {
-    save(how ? end(days.get(date), Number(at), how, today()) : sealAgain(days.get(date), Number(at), today()))
+    const day = days.get(date), { text } = day.worries.find(w => w.at === Number(at))
+    save(how ? end(day, Number(at), how, today()) : sealAgain(day, Number(at), today()))
     render()
-    sheet(`${JAR}<h2>${how ? ENDINGS[how][2] : 'Back in for another month.'}</h2><p>${score(days)}</p><button class="next" data-act="close">Close the lid</button>`, 'jar')
+    sheet(`${JAR}<h2>${reply(how, text)}</h2><p>${score(days)}</p><button class="next" data-act="close">Close the lid</button>`, 'jar')
   },
   sit: () => sheet(`<h2>How many minutes?</h2><p>A bell rings when you begin and when you’re done. Keep the app open.</p><div class="choices">${LENGTHS.map(n => `<button data-act="begin" data-minutes="${n}" aria-label="${n} minutes">${n}</button>`).join('')}</div><button class="quiet" data-act="close">Not now</button>`, 'lengths'),
   begin: el => { actions.close(); beginSitting(Number(el.dataset.minutes)) },
@@ -561,6 +562,7 @@ actions.undo = () => { $('#toast').classList.remove('on'); undo?.(); undo = null
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el) actions[el.dataset.act](el) })
 document.addEventListener('input', e => {
   if (e.target.dataset.box) type(e.target)
+  else if (e.target.id === 'worry') e.target.parentNode.dataset.text = e.target.value
   else if (e.target.id === 'search') { ui.query = e.target.value; $('#found').innerHTML = results(); fill($('#found')) }
 })
 document.addEventListener('change', e => {
