@@ -1,5 +1,5 @@
 // What the app knows about your days: starting one, reading one, finding one, and bringing two copies together.
-import { freshest, KEEP_GOING, nextPrompt } from './questions.js'
+import { freshest, GRATITUDE, KEEP_GOING, nextPrompt } from './questions.js'
 import { blank } from './habits.js'
 import { most, tally } from './tea.js'
 
@@ -8,19 +8,22 @@ const asked = (days, skipped = []) => [...newestFirst(days).reverse().flatMap(da
 
 // Everything a day can hold besides its mood and words, before you've touched it. Days from older versions get what they're missing from here.
 export const UNTOUCHED = { closer: '', photos: [], drinks: {}, sits: [], sleep: null, habits: {}, worries: [], starred: false }
-export const start = (days, date, mood) => ({ date, mood, asks: [{ q: nextPrompt(mood, asked(days)), a: '' }], free: '', ...UNTOUCHED })
+export const start = (days, date, mood) => ({ date, mood, asks: [GRATITUDE, nextPrompt(mood, asked(days))].map(q => ({ q, a: '' })), free: '', ...UNTOUCHED })
+
+// The day's own question comes after the grateful one. Days from older versions open with it.
+const onItsOwn = day => day.asks.length === (day.asks[0].q === GRATITUDE ? 2 : 1)
+const swapLast = (day, q) => day.asks.at(-1).a.trim() ? day : { ...day, asks: [...day.asks.slice(0, -1), { q, a: '' }] }
 
 // Swaps the last question for another, unless you've already answered it.
 export function askAgain(days, day, skipped) {
-  const last = day.asks.at(-1), before = asked(days, skipped), q = day.asks.length === 1 ? nextPrompt(day.mood, before) : freshest(KEEP_GOING, before)
-  return last.a.trim() ? day : { ...day, asks: [...day.asks.slice(0, -1), { q, a: '' }] }
+  const before = asked(days, skipped)
+  return swapLast(day, onItsOwn(day) ? nextPrompt(day.mood, before) : freshest(KEEP_GOING, before))
 }
 // A new mood lets go of the old one's closer word, and of its question if you haven't answered.
 export function changeMood(days, day, mood) {
   const now = { ...day, mood, closer: mood === day.mood ? day.closer : '' }
-  if (day.asks.length > 1 || day.asks[0].a.trim() || mood === day.mood) return now
   const others = new Map([...days].filter(([date]) => date !== day.date))
-  return { ...now, asks: start(others, day.date, mood).asks }
+  return onItsOwn(day) && mood !== day.mood ? swapLast(now, nextPrompt(mood, asked(others))) : now
 }
 export const keepGoing = (days, day) => ({ ...day, asks: [...day.asks, { q: freshest(KEEP_GOING, asked(days)), a: '' }] })
 
@@ -30,16 +33,24 @@ export const newestFirst = days => [...days.values()].sort((a, b) => b.date.loca
 const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/[’‘]/g, "'").toLowerCase()
 
 // Finds every word you typed, in any order, with or without accents, in your words and the questions you answered.
+// The one that opens every day would match them all, so only its answers count.
 export function search(days, query) {
   const words = plain(query).split(/\s+/).filter(Boolean)
   return words.length ? newestFirst(days).filter(day => {
-    const text = plain([...day.asks.filter(a => a.a.trim()).flatMap(a => [a.q, a.a]), day.free].join('\n'))
+    const text = plain([...day.asks.filter(a => a.a.trim()).flatMap(a => a.q === GRATITUDE ? a.a : [a.q, a.a]), day.free].join('\n'))
     return words.every(w => text.includes(w))
   }) : []
 }
 
-// The piece of a day to show in a list: the part that matched, or how it begins.
-export function excerpt(day, query = '', length = 140) {
+// A day in one line, in your own words: the fullest sentence that fits.
+export function gist(day, length = 75) {
+  const sentences = written(day).join('\n').match(/[^\n]+?(?:[.!?…]+["”’)]*(?=\s|$)|$)/gm)?.map(s => s.trim()) || []
+  const [best] = sentences.filter(s => s.length <= length).sort((a, b) => b.length - a.length)
+  return best || (sentences[0] ? sentences[0].slice(0, length).replace(/\s+\S*$/, '') + '…' : '')
+}
+
+// The part of a day that matched a search, or how it begins.
+export function excerpt(day, query, length = 140) {
   const parts = written(day), word = plain(query).split(/\s+/).find(Boolean)
   const text = ((word && parts.find(p => plain(p).includes(word))) || parts[0] || '').replace(/\s+/g, ' ').trim()
   const at = word ? Math.max(0, plain(text).indexOf(word) - 40) : 0

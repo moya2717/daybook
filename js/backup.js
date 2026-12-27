@@ -4,6 +4,7 @@ import { merge } from './journal.js'
 import { MOODS } from './moods.js'
 import { DRINKS } from './tea.js'
 import { HABITS } from './habits.js'
+import { ANIMALS } from './brush.js'
 import { ENDINGS } from './jar.js'
 import { calendarDay } from './dates.js'
 import { share } from './share.js'
@@ -38,7 +39,7 @@ const tidy = d => ({
   date: d.date, mood: d.mood, asks: d.asks.map(a => ({ q: text(a?.q), a: text(a?.a) })), free: text(d.free), closer: text(d.closer),
   photos: (Array.isArray(d.photos) ? d.photos : []).filter(picture).map(({ id, w, h }) => ({ id, w, h })),
   drinks: Object.fromEntries(Object.keys(DRINKS).filter(k => d.drinks?.[k] > 0).map(k => [k, Math.round(d.drinks[k])])),
-  sits: (Array.isArray(d.sits) ? d.sits : []).filter(s => s?.minutes > 0 && s.at > 0).map(s => ({ at: Number(s.at), minutes: Math.round(s.minutes), quote: text(s.quote), by: text(s.by) })),
+  sits: (Array.isArray(d.sits) ? d.sits : []).filter(s => s?.minutes > 0 && s.at > 0).map(s => ({ at: Number(s.at), minutes: Math.round(s.minutes), quote: text(s.quote), by: text(s.by), ...(ANIMALS.includes(s.spirit) && { spirit: s.spirit }) })),
   sleep: d.sleep >= .5 && d.sleep <= 24 ? Math.round(d.sleep * 2) / 2 : null,
   habits: Object.fromEntries(Object.keys(HABITS).filter(k => typeof d.habits?.[k] === 'boolean').map(k => [k, d.habits[k]])),
   worries: (Array.isArray(d.worries) ? d.worries : []).filter(w => w?.at > 0 && text(w.text) && isDate(w.opens)).map(w => ({ at: Number(w.at), text: w.text, opens: w.opens, ended: Object.hasOwn(ENDINGS, w.ended) ? w.ended : '' })),

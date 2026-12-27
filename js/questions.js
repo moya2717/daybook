@@ -2,6 +2,9 @@
 // feel and something else, and it's always one you haven't had before, until you've had them all. Then the oldest comes back.
 import { LIGHTER } from './moods.js'
 
+// Every day opens with this one, and then a different one.
+export const GRATITUDE = 'What are you grateful for today?'
+
 export const FOR_MOOD = {
   fired: ['What lit the fire?', 'What are you going after, and what’s the first small move?', 'What did you do lately that you’d quietly brag about?', 'Who gets you going?', 'Where would you like this energy to go?', 'What would you try this week if you knew you couldn’t lose?', 'What used to scare you that doesn’t anymore?', 'What does winning look like right now?'],
   happy: ['Who made today better?', 'What went right that could easily have gone wrong?', 'If this feeling had a song, what’s playing?', 'What helped you get here?', 'What made you laugh?', 'Who would you like to share this with?', 'What small thing was better than it had to be?', 'Which moment would you keep from today?'],
@@ -13,7 +16,7 @@ export const FOR_MOOD = {
   heartbroken: ['What hurts the most right now?', 'What do you miss?', 'What do you wish you could say to them?', 'Who could you sit with this week?', 'What did you love about it that’s still yours to keep?', 'What would you tell a friend whose heart felt like this?', 'What got you through today?', 'What would be a kindness to yourself tonight?'],
   down: ['What’s weighing on you?', 'What do you wish someone knew about today?', 'What was one small thing that didn’t hurt?', 'Who could you talk to about this?', 'What do you need right now?', 'When did you last feel like yourself?', 'What would make tomorrow a little lighter?', 'What has helped before?'],
   angry: ['What set you off?', 'What did you want to say but didn’t?', 'What was unfair about it?', 'What’s under the anger?', 'What line got crossed?', 'What would settle this for you?', 'What might the other person not know?', 'What do you want to do with this once it cools?'],
-  grateful: ['What are you glad happened?', 'Who deserves a thank-you, and for what?', 'What did someone do for you that they didn’t have to?', 'What do you have now that you once only hoped for?', 'What ordinary thing would you miss if it were gone?', 'What hard thing are you oddly thankful for?', 'What arrived at just the right time?', 'What would you like to give back, and to whom?'],
+  grateful: ['What’s easier because of someone else?', 'Who deserves a thank-you, and for what?', 'What did someone do for you that they didn’t have to?', 'What do you have now that you once only hoped for?', 'What ordinary thing would you miss if it were gone?', 'What hard thing are you oddly thankful for?', 'What arrived at just the right time?', 'What would you like to give back, and to whom?'],
   confused: ['What doesn’t add up?', 'Which part of it is clear?', 'What are you torn between?', 'What question would clear this up?', 'Who might see this better than you can?', 'What changed that you haven’t caught up with yet?', 'If you had to guess, what would you say?', 'What could you leave unsolved for tonight?'],
 }
 
@@ -32,7 +35,7 @@ export const ABOUT_YOU = {
   lived: ['What did you make, fix or finish, even a small one?', 'What are you proud of that nobody saw?', 'What was the hardest ten minutes?', 'What are you getting better at?', 'What did you put off, and what happened?', 'What did you learn the hard way?',
     'What do you want tomorrow to feel like?', 'What did you say no to, or wish you had?', 'What took longer than it should have?', 'Where does your mind go when you’re moving?'],
   thinking: ['What idea won’t leave you alone?', 'What makes more sense to you now than it used to?', 'What are you curious about?', 'What have you changed your mind about?', 'What are you building toward?', 'What idea from a book or a show is still with you?', 'What’s one thing you’re sure of?', 'What are you avoiding, just between you and this page?',
-    'What do you want more of in your life?', 'What are you ready to let go of?', 'What does a good day look like for you right now?', 'What have you been thinking about?', 'What are you grateful for, and why that?', 'What would you like to be remembered for this week?'],
+    'What do you want more of in your life?', 'What are you ready to let go of?', 'What does a good day look like for you right now?', 'What have you been thinking about?', 'What are you doing now that you’ll thank yourself for?', 'What would you like to be remembered for this week?'],
 }
 const LIGHT_ONLY = ['playful', 'whatIf'] // a hard day gets the gentle kinds
 const kindsFor = mood => Object.keys(ABOUT_YOU).filter(kind => LIGHTER.includes(mood) || !LIGHT_ONLY.includes(kind))

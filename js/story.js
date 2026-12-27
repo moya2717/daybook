@@ -59,13 +59,6 @@ const VISITORS = {
   stressed: 'the One-Eyed Umbrella', anxious: 'the Tanuki', down: 'the Crow', heartbroken: 'the Broken Heart', angry: 'the Red Oni',
   grateful: 'the Bowing Turtle', confused: 'the Tilted Owl',
 }
-// The opening of a piece of writing: whole sentences, up to about this many letters.
-export function opening(text, length = 200) {
-  const sentences = text.replace(/\s+/g, ' ').trim().match(/.+?(?:[.!?…]+["”’)]*(?=\s|$)|$)/g) || []
-  let out = ''
-  for (const s of sentences) { if (out && (out + s).length > length) break; out += s }
-  return out.length > length * 1.6 ? out.slice(0, length * 1.6).replace(/\s+\S*$/, '') + '…' : out
-}
 export function chapters(days) {
   const weeks = new Map()
   for (const day of newestFirst(days).reverse()) {
@@ -76,7 +69,6 @@ export function chapters(days) {
   return [...weeks.values()].map(({ title, from, to, days: list }, i) => {
     const count = mood => list.filter(d => d.mood === mood).length
     const { mood } = [...list].reverse().reduce((a, b) => count(b.mood) > count(a.mood) ? b : a)
-    return { from, to, days: list, number: i + 1, name: `The Week of ${VISITORS[mood]}`, dates: title, mood, count: [tally(total(list)), seated(list)].filter(Boolean).join(', '), told: toldOf(list),
-      lines: list.map(day => ({ date: day.date, felt: felt(day).toLowerCase(), text: opening(written(day).join(' ')) })) }
+    return { from, to, days: list, number: i + 1, name: `The Week of ${VISITORS[mood]}`, dates: title, mood, count: [tally(total(list)), seated(list)].filter(Boolean).join(', '), told: toldOf(list) }
   })
 }
