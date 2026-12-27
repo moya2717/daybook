@@ -44,8 +44,8 @@ const OUTCOMES = {
 const PAIRS = [
   ...['sleep', 'sit', 'drink', 'smoke', 'junk', 'stretch', 'work'].map(side => [side, 'mood']),
   ...['sleep', 'sit', 'stretch'].map(side => [side, 'work']),
-  ...['sit', 'drink', 'smoke', 'junk', 'stretch'].map(side => [side, 'sleep', 'nights after']),
-  ['drink', 'mood', 'days after'],
+  ...['sit', 'drink', 'smoke', 'junk', 'stretch'].map(side => [side, 'sleep', 'On # nights after']),
+  ['drink', 'mood', 'On days after'],
 ]
 
 export function patterns(days) {
@@ -65,8 +65,8 @@ export function patterns(days) {
 }
 
 // The pattern in words, and the newest of your own days that shows it.
-function tell({ side, outcome, next, on, off, days, gap }) {
-  const when = (list, what) => next ? `On ${list.length} ${next} ${what}` : `On days ${what}`
+function tell({ side, outcome, next = 'On days', on, off, days, gap }) {
+  const when = (list, what) => `${next.replace('#', list.length)} ${what}`
   const [yes, no] = side.full || [when(on, side.on), when(off, side.off)], [first, second] = outcome.say(on, off), middle = mean([...on, ...off])
   return { name: `${side.name} and ${outcome.name}`, text: `${yes}, ${first}. ${no}, ${second}.`,
     example: days.find(({ day, value }) => written(day).length && (value - middle) * gap > 0)?.day }
