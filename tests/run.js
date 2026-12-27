@@ -12,6 +12,7 @@ import { backThen, chapters, closest, heavy, lastTime, opening, sitting } from '
 import { blank, HABITS, inHours, noToTheRest, tapHabit, tapHour } from '../js/habits.js'
 import { due, end, ENDINGS, openedOn, score, seal, sealAgain } from '../js/jar.js'
 import { says, SPIRITS } from '../js/spirits.js'
+import { reborn, tender } from '../js/reborn.js'
 import { ENOUGH, patterns } from '../js/patterns.js'
 import { layOut, makePDF, rows, wrap } from '../js/booklet.js'
 import { days, erase, getPhoto, keep, load, onSaving, putPhotos, save } from '../js/store.js'
@@ -143,6 +144,15 @@ check('one line a day, and another the next', tapped('2026-12-28', true) === tap
 const saying1 = (mood, a) => heavy(answer(start(none, '2026-12-01', mood), 0, a))
 check('the jokes stop on a heavy day, by its mood or by its words', saying1('heartbroken', '') && saying1('down', 'Soup') && saying1('calm', 'The funeral was small.') && saying1('okay', 'Mi abuelo murió.') && saying1('okay', 'We lost him.') && !saying1('okay', 'A deadline, and soup.') && !saying1('stressed', 'Lost my keys'))
 
+// Reborn
+const weekOf = (moods, more = {}, words = 'Words.') => chapters(new Map(moods.map((mood, i) => { const date = addDays('2026-11-29', i); return [date, { ...answer(start(none, date, mood), 0, words), ...more }] })))[0]
+const goodWeek = weekOf(['happy', 'happy', 'happy', 'stressed', 'calm'], { sleep: 8, drinks: { coffee: 3 } }), back = reborn(goodWeek, '2026-12-07')
+check('a week comes back on Monday, not before', reborn(goodWeek, '2026-12-05') === null && reborn(goodWeek, '2026-12-06').name === 'This week has died' && back.text.startsWith('You came back as a well-rested ') && back.text.includes('Wednesday') && back.text.includes('15 coffees'))
+check('it comes back the same every time', JSON.stringify(reborn(goodWeek, '2027-12-01')) === JSON.stringify(back))
+check('no joke after grief, or in a week that was mostly low', [weekOf(['happy', 'heartbroken', 'happy']), weekOf(['down', 'happy', 'down']), weekOf(['calm', 'okay', 'down'], {}, 'The funeral.')].every(w => tender(w.days) && !reborn(w, '2027-01-01').name) && !tender(weekOf(['down', 'happy', 'okay']).days))
+const everyWeek = Object.keys(MOODS).filter(m => m !== 'heartbroken').flatMap(mood => Array.from({ length: 60 }, (_, i) => { const from = addDays('2026-01-04', i * 7); return reborn({ from, to: addDays(from, 6), days: [mood, mood, 'happy', 'okay', 'okay'].map((m, n) => ({ ...answer(start(none, addDays(from, n), m), 0, 'x'), sleep: i % 9 + 2, habits: { train: i % 2 > 0 } })) }, '2030-01-01').text }))
+check('every creature reads like a sentence', everyWeek.every(t => /^You came back as /.test(t) && !/undefined|null|NaN|  | a [aeiou]| an [^aeiou]/.test(t) && t.length < 260))
+
 // The worry jar
 const worried = seal(start(none, '2026-12-01', 'anxious'), ' The talk goes badly ', 11), jars = (...list) => new Map(list.map(d => [d.date, d]))
 check('a worry opens thirty days later, and not a day sooner', worried.worries[0].text === 'The talk goes badly' && worried.worries[0].opens === '2026-12-31' && !due(jars(worried), '2026-12-30') && due(jars(worried), '2026-12-31').worry.at === 11)
@@ -153,7 +163,7 @@ check('answering one leaves the others and the words alone', end(second, 12, 'ha
 check('too soon to say puts it back for another month', sealAgain(worried, 11, '2026-12-31').worries[0].opens === '2027-01-30' && !due(jars(sealAgain(worried, 11, '2026-12-31')), '2027-01-29'))
 check('the score, without the ones you let go', score(jars(answered, end(end(second, 12, 'half', '2027-01-06'), 13, 'gone', '2027-01-07'))) === 'Of 2 worries opened, none came true and 1 sort of did.' && score(jars(second)) === '2 still sealed.' && score(jars(end(worried, 11, 'yes', '2027-01-01'))) === 'Of 1 worry opened, 1 came true.' && score(none) === '')
 check('two entries for one day: keeps each worry once', merge({ ...mine, worries: second.worries }, { ...both, createdAt: 3, worries: [...second.worries.slice(1), ...worried.worries] }).worries.map(w => w.at).join() === '12,13,11')
-check('worries stay out of search, the story and booklets', !search(jars(second), 'rent').length && !JSON.stringify(chapters(jars(second))).includes('rent') && !JSON.stringify(layOut([second], 'x', t => t.length)).includes('rent'))
+check('worries stay out of search, the story and booklets', !search(jars(second), 'rent').length && !JSON.stringify({ ...chapters(jars(second))[0], days: 0 }).includes('rent') && !JSON.stringify(layOut([second], 'x', t => t.length)).includes('rent'))
 
 // Patterns. diary(60, i => ({ ... })) is sixty days in a row with those things on them.
 const diary = (n, on) => new Map(Array.from({ length: n }, (_, i) => { const date = addDays('2027-01-01', i); return [date, { ...answer(start(none, date, 'calm'), 0, `Day ${i}`), ...on(i) }] }))

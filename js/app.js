@@ -12,6 +12,7 @@ import { due, end, ENDINGS, JAR_MOODS, openedOn, score, seal, sealAgain } from '
 import { backThen, chapters, closest, ENOUGH, heavy, lastTime, LIGHTER, often, sitting as compare } from './story.js'
 import { count, DRINKS, saying, tally, total } from './tea.js'
 import { blank, did, HABITS, HOURS, inHours, logged, noToTheRest, slept, tapHabit, tapHour } from './habits.js'
+import { reborn } from './reborn.js'
 import { says, SPIRITS } from './spirits.js'
 import { ENOUGH as EACH, patterns } from './patterns.js'
 
@@ -326,9 +327,15 @@ function story() {
       <button data-act="read" data-to="${at + 1}" aria-label="The next chapter" ${at < all.length - 1 ? '' : 'disabled'}>${arrow('M9 5 L16 12 L9 19')}</button></div></div>
     <article class="chapter">${large(c.mood)}<h2>${c.name}</h2>
       ${c.lines.map(l => `<button data-act="day" data-date="${l.date}"><b>${weekday(l.date)}, ${esc(l.felt)}.</b> ${esc(l.text)}</button>`).join('')}
-      ${c.count ? `<p>${c.count}.</p>` : ''}${c.told ? `<p>${c.told}</p>` : ''}</article>
+      ${c.count ? `<p>${c.count}.</p>` : ''}${c.told ? `<p>${c.told}</p>` : ''}${ending(c)}</article>
     ${together()}
     <button class="next add" data-act="show" data-view="booklet">Make a booklet</button>`
+}
+
+// How a finished week ends: with what you came back as.
+function ending(chapter) {
+  const { name, text } = reborn(chapter, today()) || {}
+  return name ? `<figure class="sat"><img src="art/egg.webp" width="240" height="240" alt=""><figcaption><b>${name}</b>${text}</figcaption></figure>` : text ? `<p>${text}</p>` : ''
 }
 
 // What tends to go together, each with a day of yours that shows it.

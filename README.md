@@ -3,7 +3,7 @@
 A private daily journal for your phone. It opens on one question: what mood are you in? Tap a painting, pick a closer word if one fits, and it gives you one prompt, and a single line is a whole answer. If you get stuck, **Help me keep going** asks the next thing. The free thought box takes anything else, pictures go in too, and three cups count your coffee, energy drinks and tea. Two quick rows of taps keep last night's sleep and six habits, and a blank stays a blank, not a no. Each habit has a spirit in it with an opinion. An old tea master has a word for every mood, and a timer with a bell keeps your meditation: each sitting leaves a line from an old book on the day. On an anxious or stressed day you can seal a worry in a jar, and a month later it asks whether it happened. Everything saves as you type.
 
 - **Today** opens straight to the day. Until 4 AM it's still last night. It brings back what you wrote a year, a month or a week ago, unless that was a hard day.
-- **Look back** has three pages. **Days** shows a painting for every day and searches everything you've written, or shows only the days you starred. **Numbers** shows a small climber on a mountain that grows as you write, the month's counts, and your moods on days you meditated and days you didn't. **Story** strings your own words together, a chapter a week, points out what tends to go together once there are enough days to tell, and makes a booklet (a PDF) of any week, month or year, or of your starred days.
+- **Look back** has three pages. **Days** shows a painting for every day and searches everything you've written, or shows only the days you starred. **Numbers** shows a small climber on a mountain that grows as you write, the month's counts, and your moods on days you meditated and days you didn't. **Story** strings your own words together, a chapter a week, ends each with what you came back as, points out what tends to go together once there are enough days to tell, and makes a booklet (a PDF) of any week, month or year, or of your starred days.
 - **Keep safe** makes a backup of every day and picture, and brings one back.
 
 ## Your words stay on your phone
@@ -16,6 +16,6 @@ Open the app's address in Safari, tap Share, then Add to Home Screen. Write in t
 
 ## Change it
 
-Plain JavaScript, no build step, nothing to install. The questions are in `js/questions.js`, the tea master's sayings in `js/tea.js`, the meditation quotes in `js/sit.js`, the habits in `js/habits.js`, what their spirits say in `js/spirits.js`, what the story compares in `js/patterns.js` and the moods and their closer words in `js/moods.js`, with their paintings in `art/`. After any change, raise `VERSION` in `sw.js` so phones pick it up, and run `node tests/run.js`.
+Plain JavaScript, no build step, nothing to install. The questions are in `js/questions.js`, the tea master's sayings in `js/tea.js`, the meditation quotes in `js/sit.js`, the habits in `js/habits.js`, what their spirits say in `js/spirits.js`, what a week can come back as in `js/reborn.js`, what the story compares in `js/patterns.js` and the moods and their closer words in `js/moods.js`, with their paintings in `art/`. After any change, raise `VERSION` in `sw.js` so phones pick it up, and run `node tests/run.js`.
 
 The heading font is Yuji Boku, under the SIL Open Font License (`fonts/OFL.txt`).
