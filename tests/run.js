@@ -8,9 +8,10 @@ import { CLOSER, MOODS } from '../js/moods.js'
 import { saying, tally, total } from '../js/tea.js'
 import { QUOTES, quoteFor, seated } from '../js/sit.js'
 import { climb, stand } from '../js/climb.js'
-import { backThen, chapters, closest, lastTime, opening, sitting } from '../js/story.js'
+import { backThen, chapters, closest, heavy, lastTime, opening, sitting } from '../js/story.js'
 import { blank, HABITS, inHours, noToTheRest, tapHabit, tapHour } from '../js/habits.js'
 import { due, end, ENDINGS, openedOn, score, seal, sealAgain } from '../js/jar.js'
+import { says, SPIRITS } from '../js/spirits.js'
 import { ENOUGH, patterns } from '../js/patterns.js'
 import { layOut, makePDF, rows, wrap } from '../js/booklet.js'
 import { days, erase, getPhoto, keep, load, onSaving, putPhotos, save } from '../js/store.js'
@@ -132,6 +133,15 @@ check('no to the rest keeps what you said', JSON.stringify(noToTheRest({ stretch
 check('every habit has a painting', ['sleep', ...Object.keys(HABITS)].every(h => existsSync(new URL(`../art/habit-${h}.webp`, import.meta.url))))
 const blended = merge({ ...mine, sleep: null, habits: { drink: false } }, { ...both, createdAt: 3, sleep: 6.5, habits: { drink: true, stretch: true } })
 check('two entries for one day: the newer answer wins, and blanks are filled in', blended.sleep === 6.5 && JSON.stringify(blended.habits) === '{"drink":false,"stretch":true}')
+
+// The spirits
+check('every habit has a spirit, a painting of it awake, and lines for yes and no', Object.keys(HABITS).join() === Object.keys(SPIRITS).join() && Object.keys(HABITS).every(h => existsSync(new URL(`../art/spirit-${h}.webp`, import.meta.url)) && SPIRITS[h].yes.length > 3 && SPIRITS[h].no.length > 3))
+const lines = Object.values(SPIRITS).flatMap(s => [...s.yes, ...s.no])
+check('no spirit repeats another, and each fits in three lines', new Set(lines).size === lines.length && lines.every(l => l.length < 100))
+const tapped = (date, train) => says({ date, habits: { train } }, 'train')
+check('one line a day, and another the next', tapped('2026-12-28', true) === tapped('2026-12-28', true) && tapped('2026-12-28', true) !== tapped('2026-12-29', true) && SPIRITS.train.no.includes(tapped('2028-02-29', false)))
+const saying1 = (mood, a) => heavy(answer(start(none, '2026-12-01', mood), 0, a))
+check('the jokes stop on a heavy day, by its mood or by its words', saying1('heartbroken', '') && saying1('down', 'Soup') && saying1('calm', 'The funeral was small.') && saying1('okay', 'Mi abuelo murió.') && saying1('okay', 'We lost him.') && !saying1('okay', 'A deadline, and soup.') && !saying1('stressed', 'Lost my keys'))
 
 // The worry jar
 const worried = seal(start(none, '2026-12-01', 'anxious'), ' The talk goes badly ', 11), jars = (...list) => new Map(list.map(d => [d.date, d]))

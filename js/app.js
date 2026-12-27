@@ -9,9 +9,10 @@ import { climb, RULES, stand, times } from './climb.js'
 import { share } from './share.js'
 import { LENGTHS, quoteFor, ring, wakeBell } from './sit.js'
 import { due, end, ENDINGS, JAR_MOODS, openedOn, score, seal, sealAgain } from './jar.js'
-import { backThen, chapters, closest, ENOUGH, lastTime, LIGHTER, often, sitting as compare } from './story.js'
+import { backThen, chapters, closest, ENOUGH, heavy, lastTime, LIGHTER, often, sitting as compare } from './story.js'
 import { count, DRINKS, saying, tally, total } from './tea.js'
 import { blank, did, HABITS, HOURS, inHours, logged, noToTheRest, slept, tapHabit, tapHour } from './habits.js'
+import { says, SPIRITS } from './spirits.js'
 import { ENOUGH as EACH, patterns } from './patterns.js'
 
 const $ = (selector, root = document) => root.querySelector(selector)
@@ -120,14 +121,15 @@ const cups = day => Object.keys(DRINKS).map(kind => {
     ${n ? `<button class="less" data-act="drink" data-kind="${kind}" data-by="-1" aria-label="Take one ${name} away">−</button>` : ''}</div>`
 }).join('')
 
-// Sleep, then the habits. The words underneath say what the next tap does.
-function checkIn({ sleep, habits }) {
-  const left = blank(habits).length, now = ui.date === today()
+// Sleep, then the habits. The words underneath say what the next tap does. A habit you just answered may answer back.
+function checkIn(day, tapped) {
+  const { sleep, habits } = day, left = blank(habits).length, now = ui.date === today(), asleep = heavy(day)
   return `<h2>Hours slept ${now ? 'last night' : 'the night before'}</h2>
     <div class="hours">${HOURS.map(hour => hourButton(hour, sleep)).join('')}</div>
     <p>${sleep ? `${inHours(sleep)} hours. Tap again ${sleep % 1 ? 'to clear it' : `for ${inHours(sleep + .5)}`}.` : 'Tap one, or skip it.'}</p>
     <h2>Any of these ${now ? 'today' : 'that day'}?</h2>
-    <div class="habits">${Object.keys(HABITS).map(kind => habitButton(kind, habits[kind])).join('')}</div>
+    <div class="habits">${Object.keys(HABITS).map(kind => habitButton(kind, habits[kind], asleep)).join('')}</div>
+    ${!asleep && habits[tapped] !== undefined ? `<p class="says" role="status"><b>${SPIRITS[tapped].name}:</b> ${says(day, tapped)}</p>` : ''}
     ${left ? `<div class="rest"><p>One tap for yes, two for no.</p><button class="quiet" data-act="rest">${left === Object.keys(HABITS).length ? 'None of these' : 'No to the rest'}</button></div>` : ''}`
 }
 
@@ -136,9 +138,9 @@ function hourButton(hour, sleep) {
   return `<button data-act="slept" data-hour="${hour}" aria-pressed="${picked}" aria-label="${hours} hours">${hours}</button>`
 }
 
-function habitButton(kind, answer) {
+function habitButton(kind, answer, asleep) {
   const [name] = HABITS[kind], said = answer === undefined ? '' : answer ? 'yes' : 'no'
-  return `<button data-act="habit" data-kind="${kind}" class="${said}" aria-label="${name}: ${said || 'blank'}"><img src="art/habit-${kind}.webp" width="240" height="240" alt=""><b>${name}</b>${said && `<i class="stamp">${said}</i>`}</button>`
+  return `<button data-act="habit" data-kind="${kind}" class="${said}" aria-label="${name}: ${said || 'blank'}"><img src="art/${answer && !asleep ? 'spirit' : 'habit'}-${kind}.webp" width="240" height="240" alt=""><b>${name}</b>${said && `<i class="stamp">${said}</i>`}</button>`
 }
 
 // The copy in data-text is what makes the box grow with your words, with no measuring and no jumping.
@@ -420,7 +422,7 @@ const actions = {
     $(`#cups [data-kind=${kind}]`).focus()
   },
   slept: ({ dataset: { hour } }) => check({ sleep: tapHour(days.get(ui.date).sleep, Number(hour)) }, `[data-hour="${hour}"]`),
-  habit: ({ dataset: { kind } }) => check({ habits: tapHabit(days.get(ui.date).habits, kind) }, `[data-kind=${kind}]`),
+  habit: ({ dataset: { kind } }) => check({ habits: tapHabit(days.get(ui.date).habits, kind) }, `[data-kind=${kind}]`, kind),
   rest: () => check({ habits: noToTheRest(days.get(ui.date).habits) }, '.habits button'),
   'change-mood': () => { ui.picking = true; render(); scrollTo(0, 0) },
   'keep-going': () => { const day = keepGoing(days, days.get(ui.date)); ui.skipped = []; save(day); render(); $(`#box-${day.asks.length - 1}`).focus() },
@@ -512,9 +514,9 @@ const askCloser = ({ mood, closer }) => sheet(`${small(mood)}<h2>${MOODS[mood]}.
   <button class="quiet" data-act="closer" data-word="">Just ${MOODS[mood].toLowerCase()}</button>`, 'closer')
 
 // Keeps a tap on sleep or a habit, and leaves you on the button you tapped.
-function check(change, tapped) {
+function check(change, tapped, kind) {
   save({ ...days.get(ui.date), ...change })
-  $('#check-in').innerHTML = checkIn(days.get(ui.date))
+  $('#check-in').innerHTML = checkIn(days.get(ui.date), kind)
   $('#check-in ' + tapped).focus({ preventScroll: true })
 }
 

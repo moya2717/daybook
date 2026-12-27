@@ -7,6 +7,12 @@ import { seated } from './sit.js'
 import { toldOf } from './habits.js'
 
 export const LIGHTER = ['fired', 'happy', 'calm', 'okay']
+
+// Days the app doesn't joke about: a heavy mood, or words like these, whatever the mood. Too many is better than one too few.
+const HEAVY = ['down', 'heartbroken']
+const GRAVE = /(?<!\p{L})(died|dead|death|dying|funeral|buried|grief|griev\w+|mourn\w*|passed away|lost (him|her|them)|hospital|hospice|emergency|surgery|cancer|tumor|biopsy|diagnos\w+|miscarr\w+|stillb\w+|suicid\w+|overdos\w+|relaps\w+|abus\w+|assault\w*|rape\w*|divorc\w+|crash\w*|muri\p{L}+|falleci\p{L}+|muerte|entierro|c[aá]ncer)(?!\p{L})/iu
+export const heavy = day => HEAVY.includes(day.mood) || GRAVE.test(written(day).join('\n'))
+
 const gap = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 864e5)
 const NUMBERS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine']
 
