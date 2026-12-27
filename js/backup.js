@@ -4,6 +4,7 @@ import { merge } from './journal.js'
 import { MOODS } from './moods.js'
 import { DRINKS } from './tea.js'
 import { HABITS } from './habits.js'
+import { ENDINGS } from './jar.js'
 import { calendarDay } from './dates.js'
 import { share } from './share.js'
 import { makeZip, readZip } from './zip.js'
@@ -30,7 +31,8 @@ export async function handOver(file, madeAt) {
 }
 
 const text = v => typeof v === 'string' ? v : ''
-const sound = d => /^\d{4}-\d\d-\d\d$/.test(d?.date) && Object.hasOwn(MOODS, d.mood) && Array.isArray(d.asks) && d.asks.length > 0
+const isDate = v => /^\d{4}-\d\d-\d\d$/.test(v)
+const sound = d => isDate(d?.date) && Object.hasOwn(MOODS, d.mood) && Array.isArray(d.asks) && d.asks.length > 0
 const picture = p => /^[\w-]+$/.test(p?.id) && p.w > 0 && p.h > 0
 const tidy = d => ({
   date: d.date, mood: d.mood, asks: d.asks.map(a => ({ q: text(a?.q), a: text(a?.a) })), free: text(d.free), closer: text(d.closer),
@@ -39,6 +41,7 @@ const tidy = d => ({
   sits: (Array.isArray(d.sits) ? d.sits : []).filter(s => s?.minutes > 0 && s.at > 0).map(s => ({ at: Number(s.at), minutes: Math.round(s.minutes), quote: text(s.quote), by: text(s.by) })),
   sleep: d.sleep >= .5 && d.sleep <= 24 ? Math.round(d.sleep * 2) / 2 : null,
   habits: Object.fromEntries(Object.keys(HABITS).filter(k => typeof d.habits?.[k] === 'boolean').map(k => [k, d.habits[k]])),
+  worries: (Array.isArray(d.worries) ? d.worries : []).filter(w => w?.at > 0 && text(w.text) && isDate(w.opens)).map(w => ({ at: Number(w.at), text: w.text, opens: w.opens, ended: Object.hasOwn(ENDINGS, w.ended) ? w.ended : '' })),
   starred: d.starred === true,
   createdAt: Number(d.createdAt) || 1, updatedAt: Number(d.updatedAt) || 1,
 })

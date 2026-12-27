@@ -8,7 +8,8 @@ import { makeBooklet } from './booklet.js'
 import { climb, RULES, stand, times } from './climb.js'
 import { share } from './share.js'
 import { LENGTHS, quoteFor, ring, wakeBell } from './sit.js'
-import { backThen, chapters, closest, ENOUGH, lastTime, often, sitting as compare } from './story.js'
+import { due, end, ENDINGS, JAR_MOODS, openedOn, score, seal, sealAgain } from './jar.js'
+import { backThen, chapters, closest, ENOUGH, lastTime, LIGHTER, often, sitting as compare } from './story.js'
 import { count, DRINKS, saying, tally, total } from './tea.js'
 import { blank, did, HABITS, HOURS, inHours, logged, noToTheRest, slept, tapHabit, tapHour } from './habits.js'
 import { ENOUGH as EACH, patterns } from './patterns.js'
@@ -53,7 +54,7 @@ const STAR = '<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="
 function moodPage(day) {
   const late = ui.date === today() && ui.date !== calendarDay()
   return `<header>${heading()}${arrows()}</header>${garden('today')}
-    <section class="page">${onThisDay()}<h2>What mood ${ui.date === today() ? 'are you in' : 'were you in'}?</h2>
+    <section class="page">${surprise(day)}<h2>What mood ${ui.date === today() ? 'are you in' : 'were you in'}?</h2>
       ${late ? `<p class="late">It’s past midnight, so this is still ${weekday(ui.date)}. The right arrow starts ${weekday(calendarDay())}.</p>` : ''}
       <div class="moods">${Object.keys(MOODS).map(m => `<button data-act="mood" data-mood="${m}" ${day?.mood === m ? 'aria-pressed="true"' : ''}>${small(m)}<b aria-hidden="true">${MOODS[m]}</b></button>`).join('')}</div>
     </section>`
@@ -73,10 +74,12 @@ function dayPage(day) {
       ${box('free', 'Free thought', day.free)}
       <div class="check-in" id="check-in">${checkIn(day)}</div>
       <label class="next add" id="adding">Add pictures<input type="file" id="add" accept="image/*" multiple></label>
-      ${onThisDay()}
+      ${surprise(day)}
       ${echo(day)}
       <figure class="master"><img src="art/tea-master.webp" width="600" height="600" alt="An old mountain goat in a robe, holding a cup of tea"><blockquote>${saying(day)}</blockquote></figure>
+      ${ui.date === today() && JAR_MOODS.includes(day.mood) ? '<button class="next add" data-act="jar">Put a worry in the jar</button>' : ''}
       ${ui.date === today() ? '<button class="next add" data-act="sit">Meditate for a while</button>' : ''}
+      ${day.worries.map(w => worry(day, w)).join('')}
       ${day.sits.map(sitting).join('')}
       <p class="saved" id="saved" role="status">Saved on this phone</p>
       ${remind()}
@@ -89,11 +92,19 @@ const sitting = s => `<figure class="sat"><img src="art/enso.webp" width="640" h
 
 const BRIEF = 70 // letters, for a day that's only passing by
 
-// What you wrote a year, a month or a week ago. Only on today's page, and only when there is something.
-function onThisDay() {
-  const back = ui.date === today() && backThen(days, today())
-  return back ? entry(back.day, { name: back.when, length: BRIEF }) : ''
+// One thing at most comes back by itself, and only on today's page: a worry whose month is up, if today isn't a hard
+// day, or else what you wrote a year, a month or a week ago.
+function surprise(day) {
+  if (ui.date !== today() || openedOn(days, today())) return ''
+  const ripe = (!day || LIGHTER.includes(day.mood)) && due(days, today()), back = backThen(days, today())
+  return ripe ? jarred(ripe, 'The jar is rattling', 'A worry you sealed a month ago wants out.') : back ? entry(back.day, { name: back.when, length: BRIEF }) : ''
 }
+
+// A sealed worry shows only its jar. The words are one tap away, any time.
+const jarred = ({ day, worry }, name, text) => `<button class="sat" data-act="open-worry" data-date="${day.date}" data-at="${worry.at}">${JAR}<span><b>${name}</b>${text}</span></button>`
+const JAR = '<img src="art/jar.webp" width="240" height="240" alt="">'
+const worry = (day, w) => w.ended ? `<figure class="sat">${JAR}<figcaption><b>${ENDINGS[w.ended][1]}</b><q>${esc(w.text)}</q></figcaption></figure>`
+  : jarred({ day, worry: w }, 'A worry in the jar', `Sealed until ${shortDate(w.opens)}.`)
 
 // The last time you felt this.
 function echo(day) {
@@ -261,7 +272,7 @@ function numbers() {
   const list = written()
   return `${mountain()}${monthBar()}
     ${list.length ? `<div class="figures">${figures(list)}</div><h2>Your moods</h2>${tallied(often(list))}${cameBack(list)}` : '<p>Nothing written this month.</p>'}
-    ${mind()}`
+    ${mind()}${jarScore()}`
 }
 
 // A painting, a number and what it counts. Nothing shows when there's nothing to count.
@@ -282,6 +293,8 @@ function cameBack(list) {
   const words = closest(list).filter(c => c.n > 1).slice(0, 5)
   return words.length ? `<p class="late">Words you came back to: ${esc(words.map(c => `${c.word.toLowerCase()} ${c.n}`).join(', '))}.</p>` : ''
 }
+
+const jarScore = () => { const text = score(days); return text && `<h2>The worry jar</h2><div class="sat">${JAR}<p>${text}</p></div>` }
 
 const tallied = moods => `<div class="tallied">${moods.map(m => `<span>${small(m.mood)}${m.n}</span>`).join('')}</div>`
 
@@ -418,7 +431,7 @@ const actions = {
     render()
   },
   'ask-erase': () => {
-    const day = days.get(ui.date), more = [day.photos.length && 'its pictures', tally(day.drinks) && 'its drink counts', day.sits.length && 'its meditation', logged(day) && 'its sleep and habits'].filter(Boolean)
+    const day = days.get(ui.date), more = [day.photos.length && 'its pictures', tally(day.drinks) && 'its drink counts', day.sits.length && 'its meditation', day.worries.length && 'what’s in the jar', logged(day) && 'its sleep and habits'].filter(Boolean)
     sheet(`<h2>Are you sure?</h2><p>This deletes ${shortDate(day.date)}: your words${more.length ? ', ' + more.join(', ') : ''} and the mood. Backups you’ve already saved still have it.</p><button class="next" data-act="erase">Delete it</button><button class="quiet" data-act="close" autofocus>Keep it</button>`)
   },
   erase: () => {
@@ -466,6 +479,27 @@ const actions = {
       actions.close()
       if (at) { toast('Backup saved.'); render() }
     } catch { toast('Couldn’t open the share sheet. Try once more.') }
+  },
+  jar: () => sheet(`${JAR}<h2>What are you worried about?</h2><div class="grow"><textarea id="worry" rows="2" aria-label="Your worry" placeholder="One worry. The jar can take it"></textarea></div>
+    <p>It stays shut for a month. Then the jar asks if it happened.</p><button class="next" data-act="seal">Seal it</button><button class="quiet" data-act="close">Not now</button>`, 'jar'),
+  seal: () => {
+    const day = days.get(ui.date), text = $('#worry').value
+    if (!text.trim()) return $('#worry').focus()
+    save(seal(day, text))
+    actions.close()
+    render()
+    toast('Sealed. It’s the jar’s problem now.', () => { save({ ...days.get(day.date), worries: day.worries }); openDay(day.date) })
+  },
+  'open-worry': ({ dataset: { date, at } }) => {
+    const { text } = days.get(date).worries.find(w => w.at === Number(at))
+    const answer = (key, name, look = '') => `<button class="${look}" data-act="end-worry" data-date="${date}" data-at="${at}" data-end="${key}">${name}</button>`
+    sheet(`${JAR}<h2>Did it happen?</h2><p>You sealed this on ${shortDate(date)}.</p><blockquote>${esc(text)}</blockquote>
+      <div class="choices">${['yes', 'half', 'no'].map(key => answer(key, ENDINGS[key][0])).join('')}${answer('', 'Too soon')}</div>${answer('gone', ENDINGS.gone[0], 'quiet')}`, 'jar')
+  },
+  'end-worry': ({ dataset: { date, at, end: how } }) => {
+    save(how ? end(days.get(date), Number(at), how, today()) : sealAgain(days.get(date), Number(at), today()))
+    render()
+    sheet(`${JAR}<h2>${how ? ENDINGS[how][2] : 'Back in for another month.'}</h2><p>${score(days)}</p><button class="next" data-act="close">Close the lid</button>`, 'jar')
   },
   sit: () => sheet(`<h2>How many minutes?</h2><p>A bell rings when you begin and when you’re done. Keep the app open.</p><div class="choices">${LENGTHS.map(n => `<button data-act="begin" data-minutes="${n}" aria-label="${n} minutes">${n}</button>`).join('')}</div><button class="quiet" data-act="close">Not now</button>`, 'lengths'),
   begin: el => { actions.close(); beginSitting(Number(el.dataset.minutes)) },

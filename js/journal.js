@@ -7,7 +7,7 @@ import { most, tally } from './tea.js'
 const asked = (days, skipped = []) => [...newestFirst(days).reverse().flatMap(day => day.asks.map(a => a.q)), ...skipped]
 
 // Everything a day can hold besides its mood and words, before you've touched it. Days from older versions get what they're missing from here.
-export const UNTOUCHED = { closer: '', photos: [], drinks: {}, sits: [], sleep: null, habits: {}, starred: false }
+export const UNTOUCHED = { closer: '', photos: [], drinks: {}, sits: [], sleep: null, habits: {}, worries: [], starred: false }
 export const start = (days, date, mood) => ({ date, mood, asks: [{ q: freshest(promptsFor(mood), asked(days)), a: '' }], free: '', ...UNTOUCHED })
 
 // Swaps the last question for another, unless you've already answered it.
@@ -45,7 +45,7 @@ export function excerpt(day, query = '', length = 140) {
 }
 
 // Two copies of one day. The same entry on both sides: the one changed last wins. Two entries started
-// separately (you wrote on a new phone before restoring): keep the words, pictures and sittings of both, and the
+// separately (you wrote on a new phone before restoring): keep the words, pictures, sittings and worries of both, and the
 // larger count of each drink, since a cup may be in both. Sleep and habits fill in only what the newer one left blank.
 export function merge(mine, theirs) {
   if (!mine) return theirs
@@ -55,10 +55,11 @@ export function merge(mine, theirs) {
   const photos = [...last.photos, ...first.photos.filter(p => !last.photos.some(l => l.id === p.id))]
   const sits = [...last.sits, ...first.sits.filter(s => !last.sits.some(l => l.at === s.at))].sort((a, b) => a.at - b.at)
   const drinks = most(last.drinks, first.drinks), habits = { ...first.habits, ...last.habits }, sleep = last.sleep ?? first.sleep
+  const worries = [...last.worries, ...first.worries.filter(w => !last.worries.some(l => l.at === w.at))]
   const closer = last.closer || (first.mood === last.mood ? first.closer : ''), starred = last.starred || first.starred
-  const more = missing.length || photos.length > last.photos.length || sits.length > last.sits.length || tally(drinks) !== tally(last.drinks)
+  const more = missing.length || photos.length > last.photos.length || sits.length > last.sits.length || worries.length > last.worries.length || tally(drinks) !== tally(last.drinks)
     || blank(habits).length < blank(last.habits).length || sleep !== last.sleep || closer !== last.closer || starred !== last.starred
-  return more ? { ...last, photos, sits, drinks, habits, sleep, closer, starred, free: [last.free.trim(), ...missing].filter(Boolean).join('\n\n') } : last
+  return more ? { ...last, photos, sits, worries, drinks, habits, sleep, closer, starred, free: [last.free.trim(), ...missing].filter(Boolean).join('\n\n') } : last
 }
 
 export const starred = days => newestFirst(days).filter(day => day.starred).reverse()

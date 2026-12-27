@@ -10,6 +10,7 @@ import { QUOTES, quoteFor, seated } from '../js/sit.js'
 import { climb, stand } from '../js/climb.js'
 import { backThen, chapters, closest, lastTime, opening, sitting } from '../js/story.js'
 import { blank, HABITS, inHours, noToTheRest, tapHabit, tapHour } from '../js/habits.js'
+import { due, end, ENDINGS, openedOn, score, seal, sealAgain } from '../js/jar.js'
 import { ENOUGH, patterns } from '../js/patterns.js'
 import { layOut, makePDF, rows, wrap } from '../js/booklet.js'
 import { days, erase, getPhoto, keep, load, onSaving, putPhotos, save } from '../js/store.js'
@@ -132,6 +133,18 @@ check('every habit has a painting', ['sleep', ...Object.keys(HABITS)].every(h =>
 const blended = merge({ ...mine, sleep: null, habits: { drink: false } }, { ...both, createdAt: 3, sleep: 6.5, habits: { drink: true, stretch: true } })
 check('two entries for one day: the newer answer wins, and blanks are filled in', blended.sleep === 6.5 && JSON.stringify(blended.habits) === '{"drink":false,"stretch":true}')
 
+// The worry jar
+const worried = seal(start(none, '2026-12-01', 'anxious'), ' The talk goes badly ', 11), jars = (...list) => new Map(list.map(d => [d.date, d]))
+check('a worry opens thirty days later, and not a day sooner', worried.worries[0].text === 'The talk goes badly' && worried.worries[0].opens === '2026-12-31' && !due(jars(worried), '2026-12-30') && due(jars(worried), '2026-12-31').worry.at === 11)
+check('a worry nobody opened keeps waiting', due(jars(worried), '2027-05-01').day.date === '2026-12-01')
+const second = seal(seal(start(none, '2026-12-02', 'stressed'), 'The car', 12), 'The rent', 13), answered = end(worried, 11, 'no', '2027-01-05')
+check('one a day, the oldest first', due(jars(second, worried), '2027-01-05').worry.at === 11 && openedOn(jars(second, answered), '2027-01-05') && !due(jars(second, answered), '2027-01-05') && due(jars(second, answered), '2027-01-06').worry.at === 12)
+check('answering one leaves the others and the words alone', end(second, 12, 'half', '2027-01-06').worries.map(w => w.ended).join() === 'half,' && answered.worries[0].text === 'The talk goes badly')
+check('too soon to say puts it back for another month', sealAgain(worried, 11, '2026-12-31').worries[0].opens === '2027-01-30' && !due(jars(sealAgain(worried, 11, '2026-12-31')), '2027-01-29'))
+check('the score, without the ones you let go', score(jars(answered, end(end(second, 12, 'half', '2027-01-06'), 13, 'gone', '2027-01-07'))) === 'Of 2 worries opened, none came true and 1 sort of did.' && score(jars(second)) === '2 still sealed.' && score(jars(end(worried, 11, 'yes', '2027-01-01'))) === 'Of 1 worry opened, 1 came true.' && score(none) === '')
+check('two entries for one day: keeps each worry once', merge({ ...mine, worries: second.worries }, { ...both, createdAt: 3, worries: [...second.worries.slice(1), ...worried.worries] }).worries.map(w => w.at).join() === '12,13,11')
+check('worries stay out of search, the story and booklets', !search(jars(second), 'rent').length && !JSON.stringify(chapters(jars(second))).includes('rent') && !JSON.stringify(layOut([second], 'x', t => t.length)).includes('rent'))
+
 // Patterns. diary(60, i => ({ ... })) is sixty days in a row with those things on them.
 const diary = (n, on) => new Map(Array.from({ length: n }, (_, i) => { const date = addDays('2027-01-01', i); return [date, { ...answer(start(none, date, 'calm'), 0, `Day ${i}`), ...on(i) }] }))
 const names = days => patterns(days).found.map(p => p.name)
@@ -207,7 +220,7 @@ check('the next save brings the failed one along', phone.disk.days.get('2026-12-
 // Backing up, losing the phone, restoring
 const jpeg = text => new Blob([text], { type: 'image/jpeg' })
 await putPhotos([{ id: 'one', large: jpeg('big picture'), small: jpeg('little') }])
-await save({ ...typing, free: text, photos: [{ id: 'one', w: 4, h: 3 }], drinks: { coffee: 2, tea: 1 }, sits: [{ at: 7, minutes: 10, quote: 'Be still', by: 'A book' }], sleep: 6.5, habits: { drink: false, stretch: true }, closer: 'Proud', starred: true })
+await save({ ...typing, free: text, photos: [{ id: 'one', w: 4, h: 3 }], drinks: { coffee: 2, tea: 1 }, sits: [{ at: 7, minutes: 10, quote: 'Be still', by: 'A book' }], sleep: 6.5, habits: { drink: false, stretch: true }, closer: 'Proud', worries: [{ at: 8, text: 'It rains', opens: '2027-01-24', ended: 'no' }, { at: 9, text: 'It snows', opens: '2027-02-24', ended: '' }], starred: true })
 const file = await backupFile(), before = JSON.stringify([...days.values()])
 const next = newPhone()
 await load()
@@ -216,6 +229,7 @@ const { changed } = await restore(file)
 check('every day comes back exactly', changed === 2 && JSON.stringify([...days.values()]) === before && next.disk.days.size === 2)
 check('sittings come back too', days.get('2026-12-25').sits[0]?.quote === 'Be still')
 check('the closer word comes back too', days.get('2026-12-25').closer === 'Proud')
+check('worries come back too, sealed or opened', days.get('2026-12-25').worries.map(w => w.text + w.ended).join() === 'It rainsno,It snows')
 check('stars come back too, and only where you put them', days.get('2026-12-25').starred === true && days.get('2026-12-24').starred === false)
 check('sleep and habits come back too, a no as a no', days.get('2026-12-25').sleep === 6.5 && JSON.stringify(days.get('2026-12-25').habits) === '{"drink":false,"stretch":true}')
 check('drinks come back too', tally(days.get('2026-12-25').drinks) === '2 coffees, 1 tea')
@@ -231,8 +245,8 @@ check('and gone from the next backup and the story', !(await (await backupFile()
 await keep([first])
 check('undo puts it back as it was', JSON.stringify(next.disk.days.get(first.date)) === JSON.stringify(first))
 for (const junk of ['nonsense', '{}', '{"app":"daybook"}', '[]', 'null']) check('refuses ' + junk, await restore(new File([junk], 'x.json')).then(() => false, () => true))
-await restore(new File([JSON.stringify({ app: 'daybook', days: [null, { date: 'x' }, { date: '2026-01-01', mood: 'constructor', asks: [] }, { date: '2026-01-02', mood: 'calm', asks: [null, { q: 1 }], drinks: { coffee: 'lots', tea: 2, wine: 4 }, sits: [null, { minutes: 5 }, { at: 3, minutes: 5 }], sleep: 'badly', habits: { drink: 'yes', smoke: false, dance: true }, photos: [{ id: '../x', w: 1, h: 1 }, { id: 'gone', w: 1, h: 1 }] }, { date: '2026-01-03', mood: 'calm', asks: [] }] })], 'x.json'))
-check('damaged days are left out or made whole', !days.has('2026-01-01') && days.get('2026-01-02')?.asks[1].q === '' && days.get('2026-01-02').photos.length === 0 && JSON.stringify(days.get('2026-01-02').drinks) === '{"tea":2}' && days.get('2026-01-02').sits.length === 1 && days.get('2026-01-02').sleep === null && JSON.stringify(days.get('2026-01-02').habits) === '{"smoke":false}' && !days.has('2026-01-03'))
+await restore(new File([JSON.stringify({ app: 'daybook', days: [null, { date: 'x' }, { date: '2026-01-01', mood: 'constructor', asks: [] }, { date: '2026-01-02', mood: 'calm', asks: [null, { q: 1 }], drinks: { coffee: 'lots', tea: 2, wine: 4 }, sits: [null, { minutes: 5 }, { at: 3, minutes: 5 }], sleep: 'badly', worries: [null, { at: 1, text: 'x', opens: 'soon' }, { at: 2, text: 'kept', opens: '2026-02-01', ended: 'maybe' }], habits: { drink: 'yes', smoke: false, dance: true }, photos: [{ id: '../x', w: 1, h: 1 }, { id: 'gone', w: 1, h: 1 }] }, { date: '2026-01-03', mood: 'calm', asks: [] }] })], 'x.json'))
+check('damaged days are left out or made whole', !days.has('2026-01-01') && days.get('2026-01-02')?.asks[1].q === '' && days.get('2026-01-02').photos.length === 0 && JSON.stringify(days.get('2026-01-02').drinks) === '{"tea":2}' && days.get('2026-01-02').sits.length === 1 && days.get('2026-01-02').sleep === null && JSON.stringify(days.get('2026-01-02').worries) === '[{"at":2,"text":"kept","opens":"2026-02-01","ended":""}]' && JSON.stringify(days.get('2026-01-02').habits) === '{"smoke":false}' && !days.has('2026-01-03'))
 check('counts what needs a backup', changedSince(0) === days.size && changedSince(Date.now() + 1) === 0)
 
 // Pictures you took out are cleared at the next launch, and only those
@@ -244,7 +258,7 @@ check('only pictures no day holds are cleared', !await getPhoto('stray') && Bool
 const old = { date: '2026-12-26', mood: 'anxious', asks: [{ q: 'What is your stomach trying to tell you?', a: 'Test on Tuesday' }], free: 'Slept fine', createdAt: 5, updatedAt: 9 }
 const lived = newPhone({ days: new Map([[old.date, old], ['2026-12-27', { ...old, date: '2026-12-27', mood: 'heartbroken' }]]) })
 await load()
-check('every entry survives the update', days.size === 2 && JSON.stringify({ ...days.get(old.date), photos: undefined, drinks: undefined, sits: undefined, sleep: undefined, habits: undefined, closer: undefined, starred: undefined }) === JSON.stringify(old) && tally(days.get(old.date).drinks) === '' && days.get(old.date).photos.length === 0 && days.get(old.date).sleep === null && days.get(old.date).closer === '' && days.get(old.date).starred === false && !Object.keys(days.get(old.date).habits).length && lived.disk.days.size === 2 && lived.disk.photos.size === 0)
+check('every entry survives the update', days.size === 2 && JSON.stringify({ ...days.get(old.date), photos: undefined, drinks: undefined, sits: undefined, sleep: undefined, habits: undefined, closer: undefined, worries: undefined, starred: undefined }) === JSON.stringify(old) && tally(days.get(old.date).drinks) === '' && days.get(old.date).photos.length === 0 && days.get(old.date).sleep === null && days.get(old.date).closer === '' && days.get(old.date).starred === false && !days.get(old.date).worries.length && !Object.keys(days.get(old.date).habits).length && lived.disk.days.size === 2 && lived.disk.photos.size === 0)
 await save({ ...days.get(old.date), free: 'Slept fine. Still here.' })
 check('and can still be written in', lived.disk.days.get(old.date).free === 'Slept fine. Still here.' && lived.disk.days.get(old.date).createdAt === 5)
 const first1 = new File([JSON.stringify({ app: 'daybook', version: 1, days: [{ ...old, date: '2026-12-20' }] }, null, 1)], 'Daybook-backup-2026-12-26.json')
