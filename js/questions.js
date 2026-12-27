@@ -11,6 +11,8 @@ export const FOR_MOOD = {
   heartbroken: ['What hurts the most right now?', 'What do you miss?', 'What do you wish you could say to them?', 'Who could you sit with this week?', 'What did you love about it that’s still yours to keep?', 'What would you tell a friend whose heart felt like this?', 'What got you through today?', 'What would be a kindness to yourself tonight?'],
   down: ['What’s weighing on you?', 'What do you wish someone knew about today?', 'What was one small thing that didn’t hurt?', 'Who could you talk to about this?', 'What do you need right now?', 'When did you last feel like yourself?', 'What would make tomorrow a little lighter?', 'What has helped before?'],
   angry: ['What set you off?', 'What did you want to say but didn’t?', 'What was unfair about it?', 'What’s under the anger?', 'What line got crossed?', 'What would settle this for you?', 'What might the other person not know?', 'What do you want to do with this once it cools?'],
+  grateful: ['What are you glad happened?', 'Who deserves a thank-you, and for what?', 'What did someone do for you that they didn’t have to?', 'What do you have now that you once only hoped for?', 'What ordinary thing would you miss if it were gone?', 'What hard thing are you oddly thankful for?', 'What arrived at just the right time?', 'What would you like to give back, and to whom?'],
+  confused: ['What doesn’t add up?', 'Which part of it is clear?', 'What are you torn between?', 'What question would clear this up?', 'Who might see this better than you can?', 'What changed that you haven’t caught up with yet?', 'If you had to guess, what would you say?', 'What could you leave unsolved for tonight?'],
 }
 
 export const ABOUT_YOU = [

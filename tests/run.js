@@ -10,7 +10,7 @@ import { QUOTES, quoteFor, seated } from '../js/sit.js'
 import { climb, stand } from '../js/climb.js'
 import { backThen, chapters, closest, heavy, lastTime, opening, sitting } from '../js/story.js'
 import { blank, HABITS, inHours, noToTheRest, tapHabit, tapHour } from '../js/habits.js'
-import { due, end, ENDINGS, openedOn, reply, score, seal, sealAgain } from '../js/jar.js'
+import { due, end, ENDINGS, askedOn, reply, score, seal, sealAgain } from '../js/jar.js'
 import { says, SPIRITS } from '../js/spirits.js'
 import { reborn, tender } from '../js/reborn.js'
 import { scripture, signs } from '../js/faith.js'
@@ -61,8 +61,10 @@ check('keeps going without repeating itself', new Set(deep.asks.map(a => a.q)).s
 
 // Closer words
 const near = { ...answer(day, 0, 'Soup'), closer: 'Grateful' }
-check('six closer words for every mood, and none in two places', Object.keys(MOODS).every(m => CLOSER[m].length === 6) && new Set([...Object.values(CLOSER).flat(), ...Object.values(MOODS)]).size === 70)
+check('six closer words for every mood, and none in two places', Object.keys(MOODS).every(m => CLOSER[m].length === 6) && new Set([...Object.values(CLOSER).flat(), ...Object.values(MOODS)]).size === 84)
 check('the same mood keeps its word and prompt, a new one lets the word go', changeMood(none, near, 'happy').closer === 'Grateful' && changeMood(none, day, 'happy').asks[0].q === day.asks[0].q && changeMood(none, near, 'down').closer === '')
+
+check('every mood has a visitor for its week, and an old Grateful under Happy still reads', Object.keys(MOODS).every(m => /^The Week of the \w/.test(chapters(new Map([['2026-12-25', start(none, '2026-12-25', m)]]))[0].name)) && chapters(new Map([[near.date, near]]))[0].lines[0].felt === 'grateful')
 
 // Finding
 const some = new Map([['2026-12-25', { ...answer(day, 0, 'Café con Mamá, then a long run'), free: '' }], ['2026-11-25', { ...start(none, '2026-11-25', 'calm'), free: 'A quiet month' }], ['2026-12-18', { ...start(none, '2026-12-18', 'tired'), free: 'Week' }]])
@@ -118,7 +120,7 @@ const without = (...dates) => new Map([...past].filter(([date]) => !dates.includ
 check('the longest ago comes back first', backTo(past) === '2 years ago today: Two years' && backTo(without('2025-12-26')) === 'A year ago today: One year')
 check('then a month, then a week', backTo(without('2025-12-26', '2026-12-26')) === 'A month ago today: A month' && backTo(without('2025-12-26', '2026-12-26', '2027-11-26')) === 'A week ago today: A week')
 check('nothing on a day with no such day, or in an empty book', !backTo(past, '2027-12-25') && !backTo(none) && !backTo(log([['2027-12-26', 'happy']])))
-check('a hard day never comes back by itself, and the next one does', Object.keys(MOODS).filter(m => backTo(log([['2027-12-19', m]]))).join() === 'fired,happy,calm,okay' && backTo(new Map([...past, ['2025-12-26', { ...past.get('2025-12-26'), mood: 'heartbroken' }]])) === 'A year ago today: One year')
+check('a hard day never comes back by itself, and the next one does', Object.keys(MOODS).filter(m => backTo(log([['2027-12-19', m]]))).join() === 'fired,happy,calm,okay,grateful' && backTo(new Map([...past, ['2025-12-26', { ...past.get('2025-12-26'), mood: 'heartbroken' }]])) === 'A year ago today: One year')
 check('an empty day does not come back', !backTo(log([['2027-12-19', 'happy', ' ']])))
 check('months and years with a day missing', !backTo(log([['2027-02-28', 'happy']]), '2027-03-31') && !backTo(log([['2027-03-01', 'happy']]), '2028-02-29'))
 
@@ -169,8 +171,9 @@ const worried = seal(start(none, '2026-12-01', 'anxious'), ' The talk goes badly
 check('a worry opens thirty days later, and not a day sooner', worried.worries[0].text === 'The talk goes badly' && worried.worries[0].opens === '2026-12-31' && !due(jars(worried), '2026-12-30') && due(jars(worried), '2026-12-31').worry.at === 11)
 check('a worry nobody opened keeps waiting', due(jars(worried), '2027-05-01').day.date === '2026-12-01')
 const second = seal(seal(start(none, '2026-12-02', 'stressed'), 'The car', 12), 'The rent', 13), answered = end(worried, 11, 'no', '2027-01-05')
-check('one a day, the oldest first', due(jars(second, worried), '2027-01-05').worry.at === 11 && openedOn(jars(second, answered), '2027-01-05') && !due(jars(second, answered), '2027-01-05') && due(jars(second, answered), '2027-01-06').worry.at === 12)
+check('one a day, the oldest first', due(jars(second, worried), '2027-01-05').worry.at === 11 && askedOn(jars(second, answered), '2027-01-05') && !due(jars(second, answered), '2027-01-05') && due(jars(second, answered), '2027-01-06').worry.at === 12)
 check('answering one leaves the others and the words alone', end(second, 12, 'half', '2027-01-06').worries.map(w => w.ended).join() === 'half,' && answered.worries[0].text === 'The talk goes badly')
+check('putting one back is enough for a day too, and sealing one is not', !due(jars(sealAgain(worried, 11, '2027-01-05'), second), '2027-01-05') && due(jars(sealAgain(worried, 11, '2027-01-05'), second), '2027-01-06').worry.at === 12 && !askedOn(jars(worried), '2026-12-01'))
 check('too soon to say puts it back for another month', sealAgain(worried, 11, '2026-12-31').worries[0].opens === '2027-01-30' && !due(jars(sealAgain(worried, 11, '2026-12-31')), '2027-01-29'))
 check('the score, without the ones you let go', score(jars(answered, end(end(second, 12, 'half', '2027-01-06'), 13, 'gone', '2027-01-07'))) === 'Of 2 worries opened, none came true and 1 sort of did.' && score(jars(second)) === '2 still sealed.' && score(jars(end(worried, 11, 'yes', '2027-01-01'))) === 'Of 1 worry opened, 1 came true.' && score(none) === '')
 check('it never jokes about a grave one', reply('half', 'Mom’s surgery goes badly') === 'Thank you for telling the jar.' && reply('half', 'The talk') === ENDINGS.half[2])
@@ -185,7 +188,7 @@ check('a day from before training is blank for it, not a no', blank(five).join()
 check('training is compared like the rest', names(diary(40, i => ({ habits: { train: i % 2 === 0 }, mood: i % 2 ? 'down' : 'happy' }))).join() === 'Training and your mood')
 const rested = n => diary(n, i => ({ sleep: i % 2 ? 8 : 5.5, mood: i % 2 ? 'happy' : 'stressed' }))
 const [link] = patterns(rested(14)).found
-check('says so when sleep and mood go together', link?.name === 'Sleep and your mood' && link.text === 'After 8 hours of sleep or more, you were happy, calm, okay or fired up 7 of 7 times. After less, 0 of 7 times.')
+check('says so when sleep and mood go together', link?.name === 'Sleep and your mood' && link.text === 'After 8 hours of sleep or more, you were happy, grateful, calm, okay or fired up 7 of 7 times. After less, 0 of 7 times.')
 check('and shows one of your own days that fits', link.example.date === '2027-01-14' && link.example.mood === 'happy')
 check('one day short of enough, it stays quiet', !patterns(rested(13)).ready && !names(rested(13)).length && ENOUGH === 7)
 check('quiet when nothing goes together', patterns(diary(40, i => ({ sleep: i % 2 ? 8 : 5.5, mood: i % 4 < 2 ? 'happy' : 'stressed' }))).ready && !names(diary(40, i => ({ sleep: i % 2 ? 8 : 5.5, mood: i % 4 < 2 ? 'happy' : 'stressed' }))).length)

@@ -1,14 +1,15 @@
-// The ten moods. Each has its own ink and watercolor painting in art/, large for the day and small for lists.
+// The twelve moods. Each has its own ink and watercolor painting in art/, large for the day and small for lists.
 export const MOODS = {
   fired: 'Fired up', happy: 'Happy', calm: 'Calm', okay: 'Okay', tired: 'Tired',
   stressed: 'Stressed', anxious: 'Anxious', down: 'Down', heartbroken: 'Heartbroken', angry: 'Angry',
+  grateful: 'Grateful', confused: 'Confused',
 }
 
-// Six closer words behind each mood. They only add to it: everything the app counts goes by the ten. A day keeps the
+// Six closer words behind each mood. They only add to it: everything the app counts goes by the twelve. A day keeps the
 // word itself, so changing this list never touches what you've already picked.
 export const CLOSER = {
   fired: ['Excited', 'Determined', 'Inspired', 'Confident', 'Proud', 'Eager'],
-  happy: ['Grateful', 'Joyful', 'Playful', 'Hopeful', 'Loved', 'Connected'],
+  happy: ['Cheerful', 'Joyful', 'Playful', 'Hopeful', 'Loved', 'Connected'],
   calm: ['Peaceful', 'Content', 'Relieved', 'Rested', 'Clear-headed', 'Grounded'],
   okay: ['Steady', 'Comfortable', 'Quiet', 'Bored', 'Unsure', 'On autopilot'],
   tired: ['Sleepy', 'Drained', 'Worn out', 'Burned out', 'Foggy', 'Sore'],
@@ -17,6 +18,8 @@ export const CLOSER = {
   down: ['Sad', 'Lonely', 'Discouraged', 'Disappointed', 'Empty', 'Guilty'],
   heartbroken: ['Hurt', 'Grieving', 'Rejected', 'Betrayed', 'Missing someone', 'Regretful'],
   angry: ['Frustrated', 'Irritated', 'Resentful', 'Furious', 'Jealous', 'Disrespected'],
+  grateful: ['Thankful', 'Touched', 'Lucky', 'Blessed', 'Humbled', 'Supported'],
+  confused: ['Puzzled', 'Torn', 'Lost', 'Conflicted', 'Baffled', 'Disoriented'],
 }
 // The closest word a day has.
 export const felt = day => day.closer || MOODS[day.mood]

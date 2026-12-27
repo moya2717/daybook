@@ -35,7 +35,7 @@ function sittings(list) {
 const mean = list => list.reduce((n, v) => n + v, 0) / list.length
 const times = list => `${list.filter(Boolean).length} of ${list.length} times`
 const OUTCOMES = {
-  mood: { name: 'your mood', gap: .2, of: day => Number(LIGHTER.includes(day.mood)), say: (on, off) => [`you were happy, calm, okay or fired up ${times(on)}`, times(off)] },
+  mood: { name: 'your mood', gap: .2, of: day => Number(LIGHTER.includes(day.mood)), say: (on, off) => [`you were happy, grateful, calm, okay or fired up ${times(on)}`, times(off)] },
   work: { name: 'important work', gap: .2, of: day => day.habits.work === undefined ? undefined : Number(day.habits.work), say: (on, off) => [`you did important work ${times(on)}`, times(off)] },
   sleep: { name: 'your sleep', gap: .5, of: day => day.sleep ?? undefined, say: (on, off) => [`you slept about ${inHours(mean(on))} hours`, `about ${inHours(mean(off))}`] },
 }

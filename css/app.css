@@ -34,7 +34,6 @@ header .arrows { position: absolute; right: 18px; top: 16px }
 .late { color: var(--soft) }
 .moods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 4px; margin: -6px -8px 0 }
 .moods button { display: grid; justify-items: center }
-.moods button:last-child { grid-column: 2 }
 .moods img { width: 100%; transition: transform .2s }
 .moods button:active img { transform: scale(1.06) }
 .moods b { font: 400 18px/1.2 var(--brush) }
@@ -224,5 +223,5 @@ dialog .quiet { justify-self: center }
 #toast.on { transform: translate(-50%, 0); visibility: visible }
 #toast button { min-height: 44px; padding: 0 16px; text-decoration: underline; text-underline-offset: 4px }
 
-@media (min-width: 600px) { .moods { grid-template-columns: repeat(5, minmax(0, 1fr)) } .moods button:last-child { grid-column: auto } }
+@media (min-width: 600px) { .moods { grid-template-columns: repeat(4, minmax(0, 1fr)) } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } }

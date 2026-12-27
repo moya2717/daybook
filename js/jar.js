@@ -24,10 +24,10 @@ const change = (day, at, now) => ({ ...day, worries: day.worries.map(w => w.at =
 export const end = (day, at, ended, today) => change(day, at, { ended, opens: today })
 export const sealAgain = (day, at, today) => change(day, at, { opens: addDays(today, DAYS) })
 
-// The worry that has waited longest, one a day.
+// The worry that has waited longest. Once you've answered for one today, or put it back, the rest wait for tomorrow.
 const all = days => newestFirst(days).reverse().flatMap(day => day.worries.map(worry => ({ day, worry })))
-export const openedOn = (days, today) => all(days).some(({ worry }) => worry.ended && worry.opens === today)
-export const due = (days, today) => openedOn(days, today) ? undefined : all(days).find(({ worry }) => !worry.ended && worry.opens <= today)
+export const askedOn = (days, today) => all(days).some(({ day, worry }) => worry.ended ? worry.opens === today : worry.opens === addDays(today, DAYS) && day.date !== today)
+export const due = (days, today) => askedOn(days, today) ? undefined : all(days).find(({ worry }) => !worry.ended && worry.opens <= today)
 
 // A worry you let go doesn't count for or against.
 export function score(days) {

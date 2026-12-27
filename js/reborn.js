@@ -16,6 +16,8 @@ const BODIES = {
   anxious: ['rabbit who has read the manual', 'meerkat on the night shift', 'deer with a backup deer', 'owl who heard that too', 'pufferfish at a job interview', 'mouse with a very detailed map of the exits'],
   down: ['small damp owl whom everybody likes', 'umbrella that waited for you', 'hedgehog under a good blanket', 'snail with the porch light on', 'old boat, tied up and dry', 'bear someone made soup for'],
   angry: ['swan with a list', 'dragon in a waiting room', 'rhino who read the comments', 'wasp with a point, and a point to make', 'thundercloud learning to whittle', 'goat who has met the wall and would like a rematch'],
+  grateful: ['tortoise who tips everyone', 'loaf of bread that writes thank-you notes', 'mole who sends flowers to the sun', 'pear that remembers your birthday', 'very polite avalanche', 'walnut with a guest room'],
+  confused: ['compass with several opinions', 'owl holding the map upside down', 'penguin in the wrong meeting', 'door that opens onto a second door', 'goose who missed south and founded a town', 'moose in a revolving door'],
 }
 
 // What it carried over. Each is counted from the week, and speaks up only from the number given.

@@ -6,7 +6,7 @@ import { tally, total } from './tea.js'
 import { seated } from './sit.js'
 import { toldOf } from './habits.js'
 
-export const LIGHTER = ['fired', 'happy', 'calm', 'okay']
+export const LIGHTER = ['fired', 'happy', 'grateful', 'calm', 'okay']
 
 // Days the app doesn't joke about: a heavy mood, or words like these, whatever the mood. Too many is better than one too few.
 const HEAVY = ['down', 'heartbroken']
@@ -59,6 +59,7 @@ export function sitting(days) {
 const VISITORS = {
   fired: 'the Nine-Tailed Fox', happy: 'the Laughing Lantern', calm: 'the Crane', okay: 'the Frog', tired: 'the Sleeping Cat',
   stressed: 'the One-Eyed Umbrella', anxious: 'the Tanuki', down: 'the Crow', heartbroken: 'the Broken Heart', angry: 'the Red Oni',
+  grateful: 'the Bowing Turtle', confused: 'the Tilted Owl',
 }
 // The opening of a piece of writing: whole sentences, up to about this many letters.
 export function opening(text, length = 200) {

@@ -8,7 +8,7 @@ import { makeBooklet } from './booklet.js'
 import { climb, RULES, stand, times } from './climb.js'
 import { share } from './share.js'
 import { LENGTHS, quoteFor, ring, wakeBell } from './sit.js'
-import { due, end, ENDINGS, JAR_MOODS, openedOn, reply, score, seal, sealAgain } from './jar.js'
+import { askedOn, due, end, ENDINGS, JAR_MOODS, reply, score, seal, sealAgain } from './jar.js'
 import { backThen, chapters, closest, ENOUGH, heavy, lastTime, LIGHTER, often, sitting as compare } from './story.js'
 import { count, DRINKS, saying, tally, total } from './tea.js'
 import { blank, did, HABITS, HOURS, inHours, logged, noToTheRest, slept, tapHabit, tapHour } from './habits.js'
@@ -82,7 +82,7 @@ function dayPage(day) {
       <figure class="master"><img src="art/tea-master.webp" width="600" height="600" alt="An old mountain goat in a robe, holding a cup of tea"><blockquote>${saying(day)}</blockquote></figure>
       ${ui.date === today() && JAR_MOODS.includes(day.mood) ? '<button class="next add" data-act="jar">Put a worry in the jar</button>' : ''}
       ${ui.date === today() ? '<button class="next add" data-act="sit">Meditate for a while</button>' : ''}
-      ${day.worries.map(w => worry(day, w)).join('')}
+      ${day.worries.map(w => inTheJar(day, w)).join('')}
       ${day.sits.map(sitting).join('')}
       <p class="saved" id="saved" role="status">Saved on this phone</p>
       ${remind()}
@@ -98,7 +98,7 @@ const BRIEF = 70 // letters, for a day that's only passing by
 // One thing at most comes back by itself, and only on today's page: a worry whose month is up, if today isn't a hard
 // day, or else what you wrote a year, a month or a week ago.
 function surprise(day) {
-  if (ui.date !== today() || openedOn(days, today())) return ''
+  if (ui.date !== today() || askedOn(days, today())) return ''
   const ripe = (!day || LIGHTER.includes(day.mood)) && due(days, today()), back = backThen(days, today())
   return ripe ? jarred(ripe, 'The jar is rattling', `A worry from ${shortDate(ripe.day.date)} wants out.`) : back ? entry(back.day, { name: back.when, length: BRIEF }) : ''
 }
@@ -106,7 +106,8 @@ function surprise(day) {
 // A sealed worry shows only its jar. The words are one tap away, any time.
 const jarred = ({ day, worry }, name, text) => `<button class="sat" data-act="open-worry" data-date="${day.date}" data-at="${worry.at}">${JAR}<span><b>${name}</b>${text}</span></button>`
 const JAR = '<img src="art/jar.webp" width="240" height="240" alt="">'
-const worry = (day, w) => w.ended ? `<figure class="sat">${JAR}<figcaption><b>${ENDINGS[w.ended][1]}</b><q>${esc(w.text)}</q></figcaption></figure>`
+const worryOf = (date, at) => days.get(date).worries.find(w => w.at === Number(at))
+const inTheJar = (day, w) => w.ended ? `<figure class="sat">${JAR}<figcaption><b>${ENDINGS[w.ended][1]}</b><q>${esc(w.text)}</q></figcaption></figure>`
   : jarred({ day, worry: w }, 'A worry in the jar', `Sealed until ${shortDate(w.opens)}.`)
 
 // The last time you felt this.
@@ -357,7 +358,7 @@ function together() {
 function mind() {
   const { sat, not, ready } = compare(days)
   if (!sat.days) return ''
-  const group = (name, g) => `<div class="group"><b>${name}</b><p>${g.lighter} of ${g.days} were happy, calm, okay or fired up</p>${tallied(g.often)}</div>`
+  const group = (name, g) => `<div class="group"><b>${name}</b><p>${g.lighter} of ${g.days} were happy, grateful, calm, okay or fired up</p>${tallied(g.often)}</div>`
   return `<h2>Meditation and your moods</h2>${ready ? `${group('Days you meditated', sat)}${group('Days you didn’t', not)}<p class="late">This counts every day since you first meditated. It can’t say which one led to the other.</p>`
     : `<p>So far you’ve meditated on ${plural(sat.days, 'day')} and not on ${not.days}. With ${ENOUGH} of each, you’ll see your moods side by side here.</p>`}`
 }
@@ -504,16 +505,16 @@ const actions = {
     toast('Sealed. It’s the jar’s problem now.', () => { save({ ...days.get(day.date), worries: day.worries }); openDay(day.date) })
   },
   'open-worry': ({ dataset: { date, at } }) => {
-    const { text } = days.get(date).worries.find(w => w.at === Number(at))
+    const { text } = worryOf(date, at)
     const answer = (key, name, look = '') => `<button class="${look}" data-act="end-worry" data-date="${date}" data-at="${at}" data-end="${key}">${name}</button>`
     sheet(`${JAR}<h2>Did it happen?</h2><p>You sealed this on ${shortDate(date)}.</p><blockquote>${esc(text)}</blockquote>
       <div class="choices">${['yes', 'half', 'no'].map(key => answer(key, ENDINGS[key][0])).join('')}${answer('', 'Too soon')}</div>${answer('gone', ENDINGS.gone[0], 'quiet')}`, 'jar')
   },
   'end-worry': ({ dataset: { date, at, end: how } }) => {
-    const day = days.get(date), { text } = day.worries.find(w => w.at === Number(at))
-    save(how ? end(day, Number(at), how, today()) : sealAgain(day, Number(at), today()))
+    const day = days.get(date), worry = worryOf(date, at)
+    save(how ? end(day, worry.at, how, today()) : sealAgain(day, worry.at, today()))
     render()
-    sheet(`${JAR}<h2>${reply(how, text)}</h2><p>${score(days)}</p><button class="next" data-act="close">Close the lid</button>`, 'jar')
+    sheet(`${JAR}<h2>${reply(how, worry.text)}</h2><p>${score(days)}</p><button class="next" data-act="close">Close the lid</button>`, 'jar')
   },
   sit: () => sheet(`<h2>How many minutes?</h2><p>A bell rings when you begin and when you’re done. Keep the app open.</p><div class="choices">${LENGTHS.map(n => `<button data-act="begin" data-minutes="${n}" aria-label="${n} minutes">${n}</button>`).join('')}</div><button class="quiet" data-act="close">Not now</button>`, 'lengths'),
   begin: el => { actions.close(); beginSitting(Number(el.dataset.minutes)) },
@@ -579,10 +580,10 @@ onSaving(state => {
   if (el) { el.textContent = { saving: 'Saving…', saved: 'Saved on this phone', failed: 'Not saved. Your phone may be full. Copy your words before you close the app.' }[state]; el.classList.toggle('failed', state === 'failed') }
 })
 
-// Coming back tomorrow opens tomorrow, but only if you were on today when you left.
+// Coming back tomorrow opens tomorrow, but only if you were on today when you left, and not over a worry you're still writing.
 document.addEventListener('visibilitychange', () => {
   if (sit) { if (!document.hidden) stayAwake(); return }
-  if (document.hidden || ui.opened === today()) return
+  if (document.hidden || ui.opened === today() || $('#sheet[open] #worry')?.value.trim()) return
   if (ui.view === 'day' && ui.date === ui.opened) openDay(today())
   ui.opened = today()
 })

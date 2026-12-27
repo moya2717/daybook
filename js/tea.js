@@ -17,6 +17,8 @@ const SAYINGS = {
   heartbroken: ['When a good bowl breaks, we sit with it before anyone says the word mend.', 'You loved well. The cup is empty and your hands are still warm.', 'No wise words tonight. I have put the kettle on, and I am staying.', 'Grief takes the best cushion. Let it. There is room for you here too.'],
   down: ['Rain today. Come under the roof. You do not have to be good company.', 'Some days the tea is only hot water, and hot water is still warm.', 'The lotus does not argue with the mud. It takes its time.', 'Small sips. Nobody is counting.'],
   angry: ['Too hot to drink. Set it down. It will still be your tea in a while.', 'I have horns too. I have found the wall is rarely sorry.', 'Fire boils the water and fire burns the house. Tell me where you would like it.', 'Someone stepped on your garden. Of course you noticed.'],
+  grateful: ['Thank the cup too. It has held everything you ever gave it.', 'I thank the rice, the rain and the mouse who left me some of both. Start anywhere.', 'A full heart pours better than a full pot.', 'Bow a little. It is good for the heart, and for the back.'],
+  confused: ['Muddy tea. Let it sit. The leaves know where the bottom is.', 'I have been lost on my own mountain. I sat down, and the path came back for me.', 'Not knowing is also a chair. You may sit in it.', 'Turn the cup around. Perhaps that is not the handle.'],
 }
 // A different one each day, and the same one all day long.
 export const saying = ({ date, mood }) => SAYINGS[mood][Date.parse(date) / 864e5 % SAYINGS[mood].length]
