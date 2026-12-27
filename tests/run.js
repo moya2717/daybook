@@ -154,7 +154,7 @@ let seed = 1
 const flip = () => (seed = seed * 48271 % 2147483647) / 2147483647
 const luck = Array.from({ length: 200 }, () => patterns(diary(60, i => ({ mood: flip() < .6 ? 'okay' : 'tired', sleep: 5 + Math.floor(flip() * 7) / 2, sits: flip() < .4 ? [sat(i + 1)] : [], habits: Object.fromEntries(Object.keys(HABITS).map(k => [k, flip() < .4])) }))).found.length).filter(Boolean).length
 check(`chance alone seldom makes a pattern (${luck} of 200)`, luck < 14)
-check('a chapter tells the week’s sleep and habits, and only the yeses', chapters(diary(2, i => ({ sleep: 7 + i, habits: { stretch: true, smoke: false, work: i === 1 } })))[0].told === 'You slept about 7½ hours a night, stretched on 2 days and did important work on 1 day.' && chapters(felt)[0].told === '')
+check('a chapter tells the week’s sleep and habits, and only the yeses', chapters(diary(2, i => ({ sleep: 7 + i, habits: { stretch: true, smoke: false, work: i === 1 } })))[0].told === 'You slept about 7½ hours a night, stretched on 2 days and did important work on 1.' && chapters(felt)[0].told === '')
 
 // The climber
 const walk = (list, now) => climb(log(list), now)

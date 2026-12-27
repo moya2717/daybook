@@ -24,9 +24,7 @@ export const did = (days, kind) => days.filter(day => day.habits[kind]).length
 
 // A stretch of days in one sentence, for the story.
 export function toldOf(days) {
-  const nights = slept(days), parts = [nights && `slept about ${inHours(nights)} hours a night`, ...Object.keys(HABITS).map(kind => {
-    const n = did(days, kind)
-    return n && `${HABITS[kind][1]} on ${n} ${n === 1 ? 'day' : 'days'}`
-  })].filter(Boolean)
+  const nights = slept(days), habits = Object.keys(HABITS).map(kind => [HABITS[kind][1], did(days, kind)]).filter(([, n]) => n)
+  const parts = [nights && `slept about ${inHours(nights)} hours a night`, ...habits.map(([name, n], i) => `${name} on ${n}${i ? '' : n === 1 ? ' day' : ' days'}`)].filter(Boolean)
   return parts.length ? `You ${parts.join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : ''
 }
