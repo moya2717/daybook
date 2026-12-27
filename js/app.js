@@ -21,6 +21,7 @@ const plural = (n, one, many = one + 's') => `${n.toLocaleString('en-US')} ${n =
 const ui = { view: 'day', date: today(), opened: today(), skipped: [], picking: false, tab: 'days', month: today().slice(0, 7), chapter: -1, query: '', stars: false, book: period('month', today()) }
 
 function show(view, change = {}) {
+  $('#sheet').close() // a question about the last page has no place on this one
   Object.assign(ui, { view, picking: false }, change)
   forget()
   render()
@@ -355,7 +356,7 @@ async function restoreFrom(input) {
 // ---------- Taps ----------
 
 const actions = {
-  show: el => el.dataset.view === 'day' ? openDay(today()) : show(el.dataset.view, { query: '', book: bookOf(el.dataset.kind || (ui.book.kind === 'stars' ? 'month' : ui.book.kind), ui.month === today().slice(0, 7) ? today() : ui.month + '-01') }),
+  show: el => el.dataset.view === 'day' ? openDay(today()) : show(el.dataset.view, { query: '', stars: false, book: bookOf(el.dataset.kind || (ui.book.kind === 'stars' ? 'month' : ui.book.kind), ui.month === today().slice(0, 7) ? today() : ui.month + '-01') }),
   day: el => openDay(el.dataset.date),
   tab: el => { Object.assign(ui, { tab: el.dataset.tab, chapter: -1, query: '', stars: false }); render(); $(`[data-tab=${ui.tab}]`).focus({ preventScroll: true }) },
   star: el => { const day = days.get(ui.date); save({ ...day, starred: !day.starred }); el.setAttribute('aria-pressed', !day.starred) },

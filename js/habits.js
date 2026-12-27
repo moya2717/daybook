@@ -1,7 +1,7 @@
 // Last night's sleep and a few habits. All of it is optional: a day you skip stays blank, which is not the same as a no, and nothing keeps score.
 export const HABITS = {
   drink: ['Drank', 'drank'], smoke: ['Smoked', 'smoked'], junk: ['Ate junk', 'ate junk'],
-  stretch: ['Stretched', 'stretched'], work: ['Important work', 'did important work'],
+  stretch: ['Stretched', 'stretched'], train: ['Training', 'trained'], work: ['Important work', 'did important work'],
 }
 export const HOURS = [3, 4, 5, 6, 7, 8, 9, 10]
 

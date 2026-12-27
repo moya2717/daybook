@@ -37,7 +37,7 @@ const tidy = d => ({
   photos: (Array.isArray(d.photos) ? d.photos : []).filter(picture).map(({ id, w, h }) => ({ id, w, h })),
   drinks: Object.fromEntries(Object.keys(DRINKS).filter(k => d.drinks?.[k] > 0).map(k => [k, Math.round(d.drinks[k])])),
   sits: (Array.isArray(d.sits) ? d.sits : []).filter(s => s?.minutes > 0 && s.at > 0).map(s => ({ at: Number(s.at), minutes: Math.round(s.minutes), quote: text(s.quote), by: text(s.by) })),
-  sleep: d.sleep > 0 && d.sleep <= 24 ? Math.round(d.sleep * 2) / 2 : null,
+  sleep: d.sleep >= .5 && d.sleep <= 24 ? Math.round(d.sleep * 2) / 2 : null,
   habits: Object.fromEntries(Object.keys(HABITS).filter(k => typeof d.habits?.[k] === 'boolean').map(k => [k, d.habits[k]])),
   starred: d.starred === true,
   createdAt: Number(d.createdAt) || 1, updatedAt: Number(d.updatedAt) || 1,

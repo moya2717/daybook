@@ -6,7 +6,7 @@ import { newestFirst, written } from './journal.js'
 import { LIGHTER } from './story.js'
 
 // A pattern needs this many days on each side, a gap you'd notice, and a gap that chance alone would
-// show less than once in three hundred tries. It looks at sixteen pairs, so anything looser would keep finding things that aren't there.
+// show less than once in three hundred tries. It looks at many pairs, so anything looser would keep finding things that aren't there.
 export const ENOUGH = 7
 const RARE = 3, MOST = 3
 
@@ -29,7 +29,7 @@ function sides(days) {
     sleep: { name: 'Sleep', full: [`After ${inHours(usual)} hours of sleep or more`, 'After less'], of: day => day.sleep === null ? undefined : day.sleep >= usual },
     sit: { name: 'Meditating', on: 'you meditated', off: 'you didn’t', of: day => firstSat && day.date >= firstSat ? day.sits.length > 0 : undefined },
     drink: habit('Drinking', 'drank', 'drink'), smoke: habit('Smoking', 'smoked', 'smoke'), junk: habit('Junk food', 'ate junk', 'junk'),
-    stretch: habit('Stretching', 'stretched', 'stretch'), work: habit('Important work', 'did important work', 'work'),
+    stretch: habit('Stretching', 'stretched', 'stretch'), train: habit('Training', 'trained', 'train'), work: habit('Important work', 'did important work', 'work'),
   }
 }
 
@@ -42,9 +42,9 @@ const OUTCOMES = {
 
 // What to set side by side. "Next" looks at the day after, where a day's sleep is the night in between.
 const PAIRS = [
-  ...['sleep', 'sit', 'drink', 'smoke', 'junk', 'stretch', 'work'].map(side => [side, 'mood']),
-  ...['sleep', 'sit', 'stretch'].map(side => [side, 'work']),
-  ...['sit', 'drink', 'smoke', 'junk', 'stretch'].map(side => [side, 'sleep', 'On # nights after']),
+  ...['sleep', 'sit', 'drink', 'smoke', 'junk', 'stretch', 'train', 'work'].map(side => [side, 'mood']),
+  ...['sleep', 'sit', 'stretch', 'train'].map(side => [side, 'work']),
+  ...['sit', 'drink', 'smoke', 'junk', 'stretch', 'train'].map(side => [side, 'sleep', 'On # nights after']),
   ['drink', 'mood', 'On days after'],
 ]
 

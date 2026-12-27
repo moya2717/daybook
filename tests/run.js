@@ -9,7 +9,7 @@ import { saying, tally, total } from '../js/tea.js'
 import { QUOTES, quoteFor, seated } from '../js/sit.js'
 import { climb, stand } from '../js/climb.js'
 import { backThen, chapters, closest, lastTime, opening, sitting } from '../js/story.js'
-import { HABITS, inHours, noToTheRest, tapHabit, tapHour } from '../js/habits.js'
+import { blank, HABITS, inHours, noToTheRest, tapHabit, tapHour } from '../js/habits.js'
 import { ENOUGH, patterns } from '../js/patterns.js'
 import { layOut, makePDF, rows, wrap } from '../js/booklet.js'
 import { days, erase, getPhoto, keep, load, onSaving, putPhotos, save } from '../js/store.js'
@@ -127,7 +127,7 @@ check('a hard day you starred may come back', backTo(new Map([['2027-12-19', { .
 // Sleep and habits
 check('an hour, its half, then blank', tapHour(null, 7) === 7 && tapHour(7, 7) === 7.5 && tapHour(7.5, 7) === null && tapHour(7.5, 6) === 6 && inHours(7.5) === '7½' && inHours(8) === '8')
 check('a habit is yes, no, then blank', tapHabit({}, 'smoke').smoke === true && tapHabit({ smoke: true }, 'smoke').smoke === false && !('smoke' in tapHabit({ smoke: false, drink: true }, 'smoke')))
-check('no to the rest keeps what you said', JSON.stringify(noToTheRest({ stretch: true })) === '{"stretch":true,"drink":false,"smoke":false,"junk":false,"work":false}')
+check('no to the rest keeps what you said', JSON.stringify(noToTheRest({ stretch: true })) === '{"stretch":true,"drink":false,"smoke":false,"junk":false,"train":false,"work":false}')
 check('every habit has a painting', ['sleep', ...Object.keys(HABITS)].every(h => existsSync(new URL(`../art/habit-${h}.webp`, import.meta.url))))
 const blended = merge({ ...mine, sleep: null, habits: { drink: false } }, { ...both, createdAt: 3, sleep: 6.5, habits: { drink: true, stretch: true } })
 check('two entries for one day: the newer answer wins, and blanks are filled in', blended.sleep === 6.5 && JSON.stringify(blended.habits) === '{"drink":false,"stretch":true}')
@@ -135,6 +135,9 @@ check('two entries for one day: the newer answer wins, and blanks are filled in'
 // Patterns. diary(60, i => ({ ... })) is sixty days in a row with those things on them.
 const diary = (n, on) => new Map(Array.from({ length: n }, (_, i) => { const date = addDays('2027-01-01', i); return [date, { ...answer(start(none, date, 'calm'), 0, `Day ${i}`), ...on(i) }] }))
 const names = days => patterns(days).found.map(p => p.name)
+const five = { drink: false, smoke: false, junk: false, stretch: true, work: true } // every habit there was before training
+check('a day from before training is blank for it, not a no', blank(five).join() === 'train' && !patterns(diary(40, i => ({ habits: i % 2 ? { ...five, train: true } : five, mood: i % 2 ? 'happy' : 'down' }))).found.some(p => p.name.startsWith('Training')))
+check('training is compared like the rest', names(diary(40, i => ({ habits: { train: i % 2 === 0 }, mood: i % 2 ? 'down' : 'happy' }))).join() === 'Training and your mood')
 const rested = n => diary(n, i => ({ sleep: i % 2 ? 8 : 5.5, mood: i % 2 ? 'happy' : 'stressed' }))
 const [link] = patterns(rested(14)).found
 check('says so when sleep and mood go together', link?.name === 'Sleep and your mood' && link.text === 'After 8 hours of sleep or more, you were happy, calm, okay or fired up 7 of 7 times. After less, 0 of 7 times.')
@@ -258,6 +261,8 @@ check('two pictures share a height and fill the row', rows([{ id: 1, w: 4, h: 3 
 check('long words are cut, blank lines kept', wrap('a\n\n' + 'x'.repeat(100), 100, measure).length > 4)
 check('a booklet takes only its own days, oldest first', between(new Map([['2026-12-31', { date: '2026-12-31' }], ['2027-01-01', { date: '2027-01-01' }], ['2026-12-01', { date: '2026-12-01' }]]), dec).map(d => d.date).join() === '2026-12-01,2026-12-31')
 const pdf = Buffer.from(await (await makePDF([{ blob: jpeg('abc'), width: 1, height: 1 }], 'Día')).arrayBuffer()).toString('latin1')
+const bare = layOut(starred(past), 'Starred days', measure)
+check('a booklet with no days has nothing that breaks it', bare[0][0].kind === 'cover')
 check('the PDF points at the right places', [...pdf.matchAll(/(\d{10}) 00000 n/g)].every(([, at], i) => pdf.slice(Number(at)).startsWith(`${i + 1} 0 obj`)))
 
 // Every file the app needs is on the offline list

@@ -5,7 +5,7 @@ const VERSION = 'daybook-v9'
 const MOODS = ['fired', 'happy', 'calm', 'okay', 'tired', 'stressed', 'anxious', 'down', 'heartbroken', 'angry']
 const FILES = ['./', 'manifest.webmanifest', 'css/app.css', 'fonts/yuji-boku.woff2', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'js/app.js', 'js/backup.js', 'js/booklet.js', 'js/climb.js', 'js/dates.js', 'js/habits.js', 'js/journal.js', 'js/moods.js', 'js/patterns.js', 'js/photos.js', 'js/questions.js', 'js/share.js', 'js/sit.js', 'js/store.js', 'js/story.js', 'js/tea.js', 'js/zip.js',
-  'art/paper.webp', 'art/garden-today.webp', 'art/garden-back.webp', 'art/garden-safe.webp', 'art/tea-master.webp', 'art/enso.webp', 'art/mountain.webp', 'art/pages.webp', 'art/climber.webp', 'art/drink-coffee.webp', 'art/drink-energy.webp', 'art/drink-tea.webp', ...['sleep', 'drink', 'smoke', 'junk', 'stretch', 'work'].map(h => `art/habit-${h}.webp`), ...MOODS.flatMap(m => [`art/${m}.webp`, `art/${m}-small.webp`])]
+  'art/paper.webp', 'art/garden-today.webp', 'art/garden-back.webp', 'art/garden-safe.webp', 'art/tea-master.webp', 'art/enso.webp', 'art/mountain.webp', 'art/pages.webp', 'art/climber.webp', 'art/drink-coffee.webp', 'art/drink-energy.webp', 'art/drink-tea.webp', ...['sleep', 'drink', 'smoke', 'junk', 'stretch', 'train', 'work'].map(h => `art/habit-${h}.webp`), ...MOODS.flatMap(m => [`art/${m}.webp`, `art/${m}-small.webp`])]
 
 // Each version installs as a whole, straight from the server, so a phone never mixes old files with new ones.
 self.addEventListener('install', event => event.waitUntil(caches.open(VERSION)
