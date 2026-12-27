@@ -13,6 +13,7 @@ import { blank, HABITS, inHours, noToTheRest, tapHabit, tapHour } from '../js/ha
 import { due, end, ENDINGS, openedOn, score, seal, sealAgain } from '../js/jar.js'
 import { says, SPIRITS } from '../js/spirits.js'
 import { reborn, tender } from '../js/reborn.js'
+import { scripture, signs } from '../js/faith.js'
 import { ENOUGH, patterns } from '../js/patterns.js'
 import { layOut, makePDF, rows, wrap } from '../js/booklet.js'
 import { days, erase, getPhoto, keep, load, onSaving, putPhotos, save } from '../js/store.js'
@@ -152,6 +153,16 @@ check('it comes back the same every time', JSON.stringify(reborn(goodWeek, '2027
 check('no joke after grief, or in a week that was mostly low', [weekOf(['happy', 'heartbroken', 'happy']), weekOf(['down', 'happy', 'down']), weekOf(['calm', 'okay', 'down'], {}, 'The funeral.')].every(w => tender(w.days) && !reborn(w, '2027-01-01').name) && !tender(weekOf(['down', 'happy', 'okay']).days))
 const everyWeek = Object.keys(MOODS).filter(m => m !== 'heartbroken').flatMap(mood => Array.from({ length: 60 }, (_, i) => { const from = addDays('2026-01-04', i * 7); return reborn({ from, to: addDays(from, 6), days: [mood, mood, 'happy', 'okay', 'okay'].map((m, n) => ({ ...answer(start(none, addDays(from, n), m), 0, 'x'), sleep: i % 9 + 2, habits: { train: i % 2 > 0 } })) }, '2030-01-01').text }))
 check('every creature reads like a sentence', everyWeek.every(t => /^You came back as /.test(t) && !/undefined|null|NaN|  | a [aeiou]| an [^aeiou]/.test(t) && t.length < 260))
+
+// The tiny religion
+const eaten = [['2026-11-02', 'happy', 'Tacos. More tacos with Maya, and Maya laughed'], ['2026-11-09', 'calm', 'One taco, then soup. Good soup.'], ['2026-11-16', 'okay', 'Soup again. A lot of soup.'], ['2026-11-23', 'heartbroken', 'The couch. The couch.'], ['2026-11-30', 'fired', 'My taxes, my boss, my boss']]
+const faithful = scripture(chapters(log(eaten)), '2026-12-28'), verses = [...faithful.values()].map(v => v.text)
+check('the first sign founds it, the next is set beside it, and an old one returns', verses.length === 3 && verses[0].startsWith('On Monday came the taco.') && verses[1].includes('soup') && verses[2].includes('soup') && verses[2] !== verses[1])
+check('it never kneels to a name, a hard day or anything off its list', !/maya|couch|boss|tax/i.test(verses.join()) && !signs([answer(start(none, '2026-12-01', 'angry'), 0, 'Soup soup'), answer(start(none, '2026-12-02', 'calm'), 0, 'Soup at the hospital. Soup.')]).length)
+check('it reads a finished week only', !scripture(chapters(log(eaten.slice(0, 1))), '2026-11-08').size && scripture(chapters(log(eaten.slice(0, 1))), '2026-11-09').size === 1)
+check('many of a thing are the same thing', signs([answer(start(none, '2026-12-01', 'calm'), 0, 'Two strawberries, a strawberry, a loaf, shelves and a shelf, a pancake, PANCAKES')]).map(s => s.name).join() === 'strawberry,shelf,pancake')
+const long = scripture(chapters(log(Array.from({ length: 60 }, (_, i) => [addDays('2025-01-05', i * 7), 'okay', `${['soup', 'rain', 'couch', 'onion', 'sock', 'moon', 'printer', 'tree', 'bagel', 'hill', 'lamp', 'boat', 'page', 'hat', 'pie', 'frog'][i % 16]} `.repeat(3)]))), '2027-01-01')
+check('every verse reads like a sentence', long.size === 60 && [...long.values()].every(v => !/undefined|null|NaN|\$/.test(v.text) && v.text.length < 200 && existsSync(new URL(`../art/spirit-${v.spirit}.webp`, import.meta.url))))
 
 // The worry jar
 const worried = seal(start(none, '2026-12-01', 'anxious'), ' The talk goes badly ', 11), jars = (...list) => new Map(list.map(d => [d.date, d]))
