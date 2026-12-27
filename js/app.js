@@ -340,7 +340,7 @@ function ending(chapter) {
 }
 
 // And with what the garden folk made of it.
-const verse = found => found ? `<figure class="sat"><img src="art/spirit-${found.spirit}.webp" width="240" height="240" alt=""><figcaption><q>${found.text}</q><cite>${found.by}</cite></figcaption></figure>` : ''
+const verse = found => found ? `<figure class="sat"><img src="art/spirit-${found.spirit}.webp" width="240" height="240" alt=""><figcaption>${found.text}<cite>${found.by}</cite></figcaption></figure>` : ''
 
 // What tends to go together, each with a day of yours that shows it.
 function together() {
