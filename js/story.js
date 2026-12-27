@@ -26,14 +26,14 @@ export function lastTime(days, day) {
   return { then, name: near ? `were ${day.closer.toLowerCase()}` : `felt ${MOODS[day.mood].toLowerCase()}`, after: after ? `${n === 1 ? 'The next day' : `${NUMBERS[n] ? NUMBERS[n][0].toUpperCase() + NUMBERS[n].slice(1) : n} days later`} you were ${felt(after).toLowerCase()}.` : '' }
 }
 
-// On this day: what you wrote years, a month or a week ago, the longest ago first. Only lighter days come back by
-// themselves. A hard one waits in Look back until you go and find it.
+// On this day: what you wrote years, a month or a week ago, the longest ago first. Only lighter days, or ones
+// you starred, come back by themselves. A hard one waits in Look back until you go and find it.
 export function backThen(days, today) {
   const year = Number(today.slice(0, 4)), first = Number([...days.keys()].sort()[0]?.slice(0, 4))
   const years = Array.from({ length: Math.max(0, year - first) || 0 }, (_, i) => year - first - i)
   return [...years.map(n => [n === 1 ? 'A year ago today' : `${n} years ago today`, `${year - n}${today.slice(4)}`]),
     ['A month ago today', addMonths(today.slice(0, 7), -1) + today.slice(7)], ['A week ago today', addDays(today, -7)]]
-    .map(([when, date]) => ({ when, day: days.get(date) })).find(({ day }) => day && LIGHTER.includes(day.mood) && (written(day).length || day.photos.length))
+    .map(([when, date]) => ({ when, day: days.get(date) })).find(({ day }) => day && (day.starred || LIGHTER.includes(day.mood)) && (written(day).length || day.photos.length))
 }
 
 // Days you sat beside days you didn't, since the first time you sat. It waits for five of each, because less than that is only chance.

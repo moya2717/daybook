@@ -55,6 +55,15 @@ header .arrows { position: absolute; right: 18px; top: 16px }
 .hero h1, .hero p { position: relative; pointer-events: none }
 @keyframes settle { from { opacity: 0; transform: translateY(8px) } }
 
+/* Stars */
+.star { fill: none; stroke: var(--ink); stroke-width: 1.7; stroke-linejoin: round }
+button.star { width: 44px; height: 44px; display: grid; place-items: center }
+button.star svg { width: 30px }
+.star[aria-pressed=true] .star, .entry .star { fill: var(--red); stroke: var(--red) }
+.hero button.star { position: absolute; z-index: 1; left: 11px; top: 106px }
+.entry .star { display: inline-block; width: 18px; margin-left: 6px; vertical-align: -2px }
+.find { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 6px; align-items: center }
+
 /* The tea corner */
 .cups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px }
 .cups div { position: relative }
@@ -180,6 +189,8 @@ summary::-webkit-details-marker { display: none }
 
 .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
 .choices button { background: var(--sheet) }
+.books { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+.books button { padding: 8px 4px }
 .choices [aria-pressed=true] { background: var(--ink); color: var(--paper) }
 
 nav { position: fixed; inset: auto 0 0; z-index: 1; height: var(--bar); padding-bottom: env(safe-area-inset-bottom); background: var(--paper); display: flex; justify-content: center; border-top: 1px solid rgb(33 28 24 / .18) }

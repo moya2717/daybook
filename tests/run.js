@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { newPhone } from './phone.js'
 import { addDays, addMonths, period, today } from '../js/dates.js'
 import { ABOUT_YOU, FOR_MOOD, freshest, KEEP_GOING, promptsFor } from '../js/questions.js'
-import { askAgain, between, changeMood, excerpt, keepGoing, merge, search, start, written } from '../js/journal.js'
+import { askAgain, between, changeMood, excerpt, keepGoing, merge, search, starred, start, written } from '../js/journal.js'
 import { CLOSER, MOODS } from '../js/moods.js'
 import { saying, tally, total } from '../js/tea.js'
 import { QUOTES, quoteFor, seated } from '../js/sit.js'
@@ -118,6 +118,12 @@ check('a hard day never comes back by itself, and the next one does', Object.key
 check('an empty day does not come back', !backTo(log([['2027-12-19', 'happy', ' ']])))
 check('months and years with a day missing', !backTo(log([['2027-02-28', 'happy']]), '2027-03-31') && !backTo(log([['2027-03-01', 'happy']]), '2028-02-29'))
 
+// Stars
+const loved = new Map([...past].map(([date, d]) => [date, { ...d, starred: date > '2027' }]))
+check('starred days, oldest first, for the booklet', starred(loved).map(d => d.date).join() === '2027-11-26,2027-12-19' && !starred(past).length)
+check('two entries for one day: a star on either stays', merge({ ...mine, starred: false }, { ...both, createdAt: 3, starred: true }).starred && merge({ ...mine, starred: true }, { ...both, createdAt: 3 }).starred)
+check('a hard day you starred may come back', backTo(new Map([['2027-12-19', { ...past.get('2027-12-19'), mood: 'down', starred: true }]])) === 'A week ago today: A week')
+
 // Sleep and habits
 check('an hour, its half, then blank', tapHour(null, 7) === 7 && tapHour(7, 7) === 7.5 && tapHour(7.5, 7) === null && tapHour(7.5, 6) === 6 && inHours(7.5) === '7½' && inHours(8) === '8')
 check('a habit is yes, no, then blank', tapHabit({}, 'smoke').smoke === true && tapHabit({ smoke: true }, 'smoke').smoke === false && !('smoke' in tapHabit({ smoke: false, drink: true }, 'smoke')))
@@ -197,7 +203,7 @@ check('the next save brings the failed one along', phone.disk.days.get('2026-12-
 // Backing up, losing the phone, restoring
 const jpeg = text => new Blob([text], { type: 'image/jpeg' })
 await putPhotos([{ id: 'one', large: jpeg('big picture'), small: jpeg('little') }])
-await save({ ...typing, free: text, photos: [{ id: 'one', w: 4, h: 3 }], drinks: { coffee: 2, tea: 1 }, sits: [{ at: 7, minutes: 10, quote: 'Be still', by: 'A book' }], sleep: 6.5, habits: { drink: false, stretch: true }, closer: 'Proud' })
+await save({ ...typing, free: text, photos: [{ id: 'one', w: 4, h: 3 }], drinks: { coffee: 2, tea: 1 }, sits: [{ at: 7, minutes: 10, quote: 'Be still', by: 'A book' }], sleep: 6.5, habits: { drink: false, stretch: true }, closer: 'Proud', starred: true })
 const file = await backupFile(), before = JSON.stringify([...days.values()])
 const next = newPhone()
 await load()
@@ -206,6 +212,7 @@ const { changed } = await restore(file)
 check('every day comes back exactly', changed === 2 && JSON.stringify([...days.values()]) === before && next.disk.days.size === 2)
 check('sittings come back too', days.get('2026-12-25').sits[0]?.quote === 'Be still')
 check('the closer word comes back too', days.get('2026-12-25').closer === 'Proud')
+check('stars come back too, and only where you put them', days.get('2026-12-25').starred === true && days.get('2026-12-24').starred === false)
 check('sleep and habits come back too, a no as a no', days.get('2026-12-25').sleep === 6.5 && JSON.stringify(days.get('2026-12-25').habits) === '{"drink":false,"stretch":true}')
 check('drinks come back too', tally(days.get('2026-12-25').drinks) === '2 coffees, 1 tea')
 check('pictures come back too', await (await getPhoto('one')).large.text() === 'big picture' && await (await getPhoto('one')).small.text() === 'little' && (await getPhoto('one')).large.type === 'image/jpeg')
@@ -233,11 +240,11 @@ check('only pictures no day holds are cleared', !await getPhoto('stray') && Bool
 const old = { date: '2026-12-26', mood: 'anxious', asks: [{ q: 'What is your stomach trying to tell you?', a: 'Test on Tuesday' }], free: 'Slept fine', createdAt: 5, updatedAt: 9 }
 const lived = newPhone({ days: new Map([[old.date, old], ['2026-12-27', { ...old, date: '2026-12-27', mood: 'heartbroken' }]]) })
 await load()
-check('every entry survives the update', days.size === 2 && JSON.stringify({ ...days.get(old.date), photos: undefined, drinks: undefined, sits: undefined, sleep: undefined, habits: undefined, closer: undefined }) === JSON.stringify(old) && tally(days.get(old.date).drinks) === '' && days.get(old.date).photos.length === 0 && days.get(old.date).sleep === null && days.get(old.date).closer === '' && !Object.keys(days.get(old.date).habits).length && lived.disk.days.size === 2 && lived.disk.photos.size === 0)
+check('every entry survives the update', days.size === 2 && JSON.stringify({ ...days.get(old.date), photos: undefined, drinks: undefined, sits: undefined, sleep: undefined, habits: undefined, closer: undefined, starred: undefined }) === JSON.stringify(old) && tally(days.get(old.date).drinks) === '' && days.get(old.date).photos.length === 0 && days.get(old.date).sleep === null && days.get(old.date).closer === '' && days.get(old.date).starred === false && !Object.keys(days.get(old.date).habits).length && lived.disk.days.size === 2 && lived.disk.photos.size === 0)
 await save({ ...days.get(old.date), free: 'Slept fine. Still here.' })
 check('and can still be written in', lived.disk.days.get(old.date).free === 'Slept fine. Still here.' && lived.disk.days.get(old.date).createdAt === 5)
 const first1 = new File([JSON.stringify({ app: 'daybook', version: 1, days: [{ ...old, date: '2026-12-20' }] }, null, 1)], 'Daybook-backup-2026-12-26.json')
-check('backups from before the update still open', (await restore(first1)).changed === 1 && days.get('2026-12-20').asks[0].a === 'Test on Tuesday')
+check('backups from before the update still open', (await restore(first1)).changed === 1 && days.get('2026-12-20').asks[0].a === 'Test on Tuesday' && days.get('2026-12-20').starred === false && days.get('2026-12-20').sleep === null)
 
 // Booklets
 const measure = t => t.length * 5.5, many = Array.from({ length: 40 }, (_, i) => ({ ...answer(start(none, `2027-01-${String(i % 28 + 1).padStart(2, '0')}`, 'calm'), 0, 'word '.repeat(20 + i * 12)), free: i % 3 ? '' : 'A free thought.\n\nWith a gap.', drinks: i % 2 ? { coffee: i } : {}, sits: i % 4 ? [] : [{ at: i + 1, minutes: 5, quote: QUOTES[i % QUOTES.length][0], by: 'Someone' }], photos: Array.from({ length: i % 4 }, (_, n) => ({ id: `${i}-${n}`, w: n % 2 ? 1536 : 2048, h: n % 2 ? 2048 : 1536 })) }))

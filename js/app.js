@@ -1,6 +1,6 @@
 import { days, erase, keep, load, onSaving, putPhotos, save } from './store.js'
 import { addDays, addMonths, calendarDay, longDate, monthName, parse, period, shortDate, today, weekday } from './dates.js'
-import { askAgain, between, changeMood, excerpt, keepGoing, newestFirst, search, start } from './journal.js'
+import { askAgain, between, changeMood, excerpt, keepGoing, newestFirst, search, starred, start } from './journal.js'
 import { backupFile, changedSince, handOver, lastBackup, restore } from './backup.js'
 import { CLOSER, felt, large, MOODS, small } from './moods.js'
 import { fill, forget, takeIn } from './photos.js'
@@ -18,7 +18,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
 const plural = (n, one, many = one + 's') => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
 
 // Where you are: which screen, which day, the questions you waved off, and which page and month you're looking back on.
-const ui = { view: 'day', date: today(), opened: today(), skipped: [], picking: false, tab: 'days', month: today().slice(0, 7), chapter: -1, query: '', book: period('month', today()) }
+const ui = { view: 'day', date: today(), opened: today(), skipped: [], picking: false, tab: 'days', month: today().slice(0, 7), chapter: -1, query: '', stars: false, book: period('month', today()) }
 
 function show(view, change = {}) {
   Object.assign(ui, { view, picking: false }, change)
@@ -47,6 +47,8 @@ const arrow = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/>
 const heading = () => `<h1>${weekday(ui.date)} <i class="stamp" lang="ja" aria-hidden="true">${'日月火水木金土'[parse(ui.date).getDay()]}</i></h1><p>${longDate(ui.date)}</p>`
 const garden = name => `<img class="garden ${name}" src="art/garden-${name}.webp" width="1000" height="600" alt="">`
 
+const STAR = '<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.3 2.6 L14.9 8.9 L21.7 9.3 L16.5 13.8 L18.3 20.6 L12.1 16.9 L6.3 20.8 L7.8 14 L2.5 9.6 L9.4 8.9 Z"/></svg>'
+
 function moodPage(day) {
   const late = ui.date === today() && ui.date !== calendarDay()
   return `<header>${heading()}${arrows()}</header>${garden('today')}
@@ -59,6 +61,7 @@ function moodPage(day) {
 function dayPage(day) {
   const last = day.asks.at(-1)
   return `<header class="hero">${heading()}${arrows()}
+      <button class="star" data-act="star" aria-pressed="${day.starred}" aria-label="Star this day">${STAR}</button>
       <button class="mood" data-act="change-mood" aria-label="${MOODS[day.mood]}. Change your mood">${large(day.mood)}<b>${MOODS[day.mood]}${day.closer && `<small>${esc(day.closer.toLowerCase())}</small>`}</b></button></header>
     <section class="page">
       <div class="cups" id="cups">${cups(day)}</div>
@@ -123,7 +126,7 @@ ${esc(text)}</textarea></div></div>`
 const remind = () => changedSince(lastBackup()) >= 7 ? `<div class="note"><p>${plural(changedSince(lastBackup()), 'day')} not backed up yet.</p><button data-act="back-up">Back up</button></div>` : ''
 
 const entry = (day, query) => `<button class="entry" data-act="day" data-date="${day.date}">${small(day.mood)}
-  <span><b>${shortDate(day.date)}</b>${esc(excerpt(day, query) || felt(day))}</span>${day.photos.length ? `<img data-photo="${day.photos[0].id}" data-size="small" alt="">` : ''}</button>`
+  <span><b>${shortDate(day.date)}${day.starred ? STAR : ''}</b>${esc(excerpt(day, query) || felt(day))}</span>${day.photos.length ? `<img data-photo="${day.photos[0].id}" data-size="small" alt="">` : ''}</button>`
 
 function type(el) {
   const name = el.dataset.box, before = read(name)
@@ -212,12 +215,19 @@ function lookBack() {
 }
 
 function everyDay() {
-  return `<input type="search" id="search" placeholder="Search your days" aria-label="Search your days" autocomplete="off" value="${esc(ui.query)}">
+  return `<div class="find"><input type="search" id="search" placeholder="Search your days" aria-label="Search your days" autocomplete="off" value="${esc(ui.query)}">
+      <button class="star" data-act="stars" aria-pressed="${ui.stars}" aria-label="Only starred days">${STAR}</button></div>
     <div class="page" id="found">${results()}</div>`
 }
 
-const results = () => ui.query.trim() ? found(search(days, ui.query)) : month()
+const results = () => ui.query.trim() ? found(search(days, ui.query).filter(day => !ui.stars || day.starred)) : ui.stars ? favorites() : month()
 const found = list => list.length ? `<p>${plural(list.length, 'day')} found</p>${list.slice(0, 100).map(d => entry(d, ui.query)).join('')}${list.length > 100 ? '<p>Showing the newest 100. Add a word to narrow it down.</p>' : ''}` : `<p>Nothing mentions “${esc(ui.query.trim())}”.</p>`
+
+const favorites = () => {
+  const list = starred(days).reverse()
+  return list.length ? `<div class="month"><h2>${plural(list.length, 'starred day')}</h2><button class="quiet" data-act="show" data-view="booklet" data-kind="stars">Make a booklet</button></div>${list.map(d => entry(d)).join('')}`
+    : '<p>No stars yet. Open a day you loved and tap the star beside its painting.</p>'
+}
 
 const written = () => newestFirst(days).filter(d => d.date.startsWith(ui.month))
 const monthBar = () => `<div class="month"><h2>${monthName(ui.month)}</h2><div class="arrows"><button data-act="month" data-by="-1" aria-label="The month before">${arrow('M15 5 L8 12 L15 19')}</button>
@@ -296,14 +306,19 @@ function mind() {
 
 // ---------- Booklets ----------
 
+// A booklet holds a stretch of days, or the ones you starred.
+const bookOf = (kind, date) => kind === 'stars' ? { kind, title: 'Starred days' } : period(kind, date)
+const inBook = () => ui.book.kind === 'stars' ? starred(days) : between(days, ui.book)
+const BOOKS = { week: 'Week', month: 'Month', year: 'Year', stars: 'Starred' }
+
 function booklet() {
-  const list = between(days, ui.book), count = list.reduce((n, d) => n + d.photos.length, 0)
+  const list = inBook(), count = list.reduce((n, d) => n + d.photos.length, 0)
   return `<header><h1>Make a booklet</h1><p>Your days as a small book to keep or print</p></header>
     <section class="page">
-      <div class="choices">${['week', 'month', 'year'].map(k => `<button data-act="kind" data-kind="${k}" aria-pressed="${ui.book.kind === k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>
-      <div class="month"><h2>${ui.book.title}</h2><div class="arrows"><button data-act="turn" data-to="${addDays(ui.book.from, -1)}" aria-label="Earlier">${arrow('M15 5 L8 12 L15 19')}</button>
-        <button data-act="turn" data-to="${addDays(ui.book.to, 1)}" aria-label="Later" ${ui.book.to >= calendarDay() ? 'disabled' : ''}>${arrow('M9 5 L16 12 L9 19')}</button></div></div>
-      <p>${list.length ? `${plural(list.length, 'day')}${count ? ` and ${plural(count, 'picture')}` : ''}, in order, with a cover.` : 'Nothing written here yet.'}</p>
+      <div class="choices books">${Object.keys(BOOKS).map(k => `<button data-act="kind" data-kind="${k}" aria-pressed="${ui.book.kind === k}">${BOOKS[k]}</button>`).join('')}</div>
+      <div class="month"><h2>${ui.book.title}</h2>${ui.book.kind === 'stars' ? '' : `<div class="arrows"><button data-act="turn" data-to="${addDays(ui.book.from, -1)}" aria-label="Earlier">${arrow('M15 5 L8 12 L15 19')}</button>
+        <button data-act="turn" data-to="${addDays(ui.book.to, 1)}" aria-label="Later" ${ui.book.to >= calendarDay() ? 'disabled' : ''}>${arrow('M9 5 L16 12 L9 19')}</button></div>`}</div>
+      <p>${list.length ? `${plural(list.length, 'day')}${count ? ` and ${plural(count, 'picture')}` : ''}, in order, with a cover.` : ui.book.kind === 'stars' ? 'No stars yet. Open a day you loved and tap the star beside its painting.' : 'Nothing written here yet.'}</p>
       ${list.length ? '<button class="next" data-act="make">Make it</button>' : ''}
       ${list.map(d => entry(d)).join('')}
     </section>`
@@ -340,9 +355,11 @@ async function restoreFrom(input) {
 // ---------- Taps ----------
 
 const actions = {
-  show: el => el.dataset.view === 'day' ? openDay(today()) : show(el.dataset.view, { query: '', book: period(ui.book.kind, ui.month === today().slice(0, 7) ? today() : ui.month + '-01') }),
+  show: el => el.dataset.view === 'day' ? openDay(today()) : show(el.dataset.view, { query: '', book: bookOf(el.dataset.kind || (ui.book.kind === 'stars' ? 'month' : ui.book.kind), ui.month === today().slice(0, 7) ? today() : ui.month + '-01') }),
   day: el => openDay(el.dataset.date),
-  tab: el => { Object.assign(ui, { tab: el.dataset.tab, chapter: -1, query: '' }); render(); $(`[data-tab=${ui.tab}]`).focus({ preventScroll: true }) },
+  tab: el => { Object.assign(ui, { tab: el.dataset.tab, chapter: -1, query: '', stars: false }); render(); $(`[data-tab=${ui.tab}]`).focus({ preventScroll: true }) },
+  star: el => { const day = days.get(ui.date); save({ ...day, starred: !day.starred }); el.setAttribute('aria-pressed', !day.starred) },
+  stars: el => { ui.stars = !ui.stars; el.setAttribute('aria-pressed', ui.stars); $('#found').innerHTML = results(); fill($('#found')) },
   month: el => { ui.month = addMonths(ui.month, Number(el.dataset.by)); render() },
   mood: el => {
     const day = days.get(ui.date), mood = el.dataset.mood
@@ -391,12 +408,12 @@ const actions = {
     toast('Picture removed.', () => { save({ ...days.get(day.date), photos: day.photos }); openDay(day.date) })
   },
   read: el => { ui.chapter = Number(el.dataset.to); render() },
-  kind: el => { ui.book = period(el.dataset.kind, ui.book.to < today() ? ui.book.to : today()); render() },
+  kind: el => { ui.book = bookOf(el.dataset.kind, ui.book.to < today() ? ui.book.to : today()); render() },
   turn: el => { ui.book = period(ui.book.kind, el.dataset.to); render() },
   make: async el => {
     const { title } = ui.book
     el.disabled = true
-    try { ready('Your booklet is ready', title, await makeBooklet(between(days, ui.book), title, (n, of) => { el.textContent = `Page ${n} of ${of}…` })) }
+    try { ready('Your booklet is ready', title, await makeBooklet(inBook(), title, (n, of) => { el.textContent = `Page ${n} of ${of}…` })) }
     catch { toast('Couldn’t make that booklet. Try a shorter stretch.') }
     el.disabled = false
     el.textContent = 'Make it'
