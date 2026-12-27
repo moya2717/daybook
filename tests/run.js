@@ -145,7 +145,7 @@ check('a gap too small to notice is left alone', !names(diary(400, i => ({ habit
 check('a blank is not a no', !patterns(diary(40, i => ({ habits: i % 2 ? { drink: true } : {}, mood: i % 2 ? 'down' : 'happy' }))).ready)
 check('days from before the update count toward nothing', !patterns(diary(40, i => ({ mood: i % 2 ? 'down' : 'happy' }))).ready && !patterns(diary(40, () => ({}))).started)
 const nightcap = patterns(diary(40, i => ({ habits: { drink: i % 4 === 0 }, sleep: i % 4 === 1 ? 5 : 7.5 }))).found.find(p => p.name === 'Drinking and your sleep')
-check('a drink is set beside the sleep that came after it, not before', nightcap?.text === 'The night after you drank, you slept about 5 hours, over 10 nights. The night after you didn’t, about 7½, over 29.')
+check('a drink is set beside the sleep that came after it, not before', nightcap?.text === 'On 10 nights after you drank, you slept about 5 hours. On 29 nights after you didn’t, about 7½.')
 check('a missed day breaks the pair', !patterns(new Map([...diary(40, i => ({ habits: { drink: i % 4 === 0 }, sleep: i % 4 === 1 ? 5 : 7.5 }))].filter((_, i) => i % 4 !== 1))).found.length)
 check('meditation counts from the first sitting on', names(diary(60, i => ({ mood: i < 20 || i % 2 ? 'down' : 'calm', sits: i >= 20 && i % 2 === 0 ? [sat(i + 1)] : [] }))).join() === 'Meditating and your mood')
 check('never more than three at once', patterns(diary(60, i => ({ sleep: i % 2 ? 8 : 5, mood: i % 2 ? 'happy' : 'down', habits: { drink: i % 2 === 0, smoke: i % 2 === 0, junk: i % 2 === 0, stretch: i % 2 === 1, work: i % 2 === 1 } }))).found.length === 3)

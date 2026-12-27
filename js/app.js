@@ -89,7 +89,7 @@ const sitting = s => `<figure class="sat"><img src="art/enso.webp" width="640" h
 // What you wrote a year, a month or a week ago. Only on today's page, and only when there is something.
 function onThisDay() {
   const back = ui.date === today() && backThen(days, today())
-  return back ? `<div class="echo"><h2>${back.when}</h2>${entry(back.day)}</div>` : ''
+  return back ? entry(back.day, '', back.when, 70) : ''
 }
 
 // The last time you felt this.
@@ -125,8 +125,8 @@ ${esc(text)}</textarea></div></div>`
 
 const remind = () => changedSince(lastBackup()) >= 7 ? `<div class="note"><p>${plural(changedSince(lastBackup()), 'day')} not backed up yet.</p><button data-act="back-up">Back up</button></div>` : ''
 
-const entry = (day, query) => `<button class="entry" data-act="day" data-date="${day.date}">${small(day.mood)}
-  <span><b>${shortDate(day.date)}${day.starred ? STAR : ''}</b>${esc(excerpt(day, query) || felt(day))}</span>${day.photos.length ? `<img data-photo="${day.photos[0].id}" data-size="small" alt="">` : ''}</button>`
+const entry = (day, query, name = shortDate(day.date), length) => `<button class="entry" data-act="day" data-date="${day.date}">${small(day.mood)}
+  <span><b>${name}${day.starred ? STAR : ''}</b>${esc(excerpt(day, query, length) || felt(day))}</span>${day.photos.length ? `<img data-photo="${day.photos[0].id}" data-size="small" alt="">` : ''}</button>`
 
 function type(el) {
   const name = el.dataset.box, before = read(name)
@@ -292,7 +292,7 @@ function together() {
   const { found, ready, started } = patterns(days)
   if (!found.length && !started) return ''
   return `<div class="together"><h2>What goes together</h2>
-    ${found.map(p => `<div><h3>${p.name}</h3><p>${p.text}</p>${p.example ? entry(p.example) : ''}</div>`).join('')}
+    ${found.map(p => `<div><h3>${p.name}</h3><p>${p.text}</p>${p.example ? entry(p.example, '', undefined, 70) : ''}</div>`).join('')}
     <p class="late">${found.length ? 'These are patterns in your days. They can’t say which one led to the other.' : ready ? 'Nothing stands out so far. Your story will say so when something does.' : `Your story will point out what tends to go together once it has ${EACH} days with something and ${EACH} without. Days you leave blank don’t count either way.`}</p></div>`
 }
 

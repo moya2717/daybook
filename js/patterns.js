@@ -37,15 +37,15 @@ const times = (list, what) => `${what}${list.filter(Boolean).length} of ${list.l
 const OUTCOMES = {
   mood: { name: 'your mood', gap: .2, of: day => Number(LIGHTER.includes(day.mood)), say: (on, off) => [times(on, 'you were happy, calm, okay or fired up '), times(off, '')] },
   work: { name: 'important work', gap: .2, of: day => day.habits.work === undefined ? undefined : Number(day.habits.work), say: (on, off) => [times(on, 'you did important work '), times(off, '')] },
-  sleep: { name: 'your sleep', gap: .5, of: day => day.sleep ?? undefined, say: (on, off) => [`you slept about ${inHours(mean(on))} hours, over ${on.length} nights`, `about ${inHours(mean(off))}, over ${off.length}`] },
+  sleep: { name: 'your sleep', gap: .5, of: day => day.sleep ?? undefined, say: (on, off) => [`you slept about ${inHours(mean(on))} hours`, `about ${inHours(mean(off))}`] },
 }
 
 // What to set side by side. "Next" looks at the day after, where a day's sleep is the night in between.
 const PAIRS = [
   ...['sleep', 'sit', 'drink', 'smoke', 'junk', 'stretch', 'work'].map(side => [side, 'mood']),
   ...['sleep', 'sit', 'stretch'].map(side => [side, 'work']),
-  ...['sit', 'drink', 'smoke', 'junk', 'stretch'].map(side => [side, 'sleep', 'The night after']),
-  ['drink', 'mood', 'The day after'],
+  ...['sit', 'drink', 'smoke', 'junk', 'stretch'].map(side => [side, 'sleep', 'nights after']),
+  ['drink', 'mood', 'days after'],
 ]
 
 export function patterns(days) {
@@ -65,8 +65,9 @@ export function patterns(days) {
 }
 
 // The pattern in words, and the newest of your own days that shows it.
-function tell({ side, outcome, next = 'On days', on, off, days, gap }) {
-  const [yes, no] = side.full || [`${next} ${side.on}`, `${next} ${side.off}`], [first, second] = outcome.say(on, off), middle = mean([...on, ...off])
+function tell({ side, outcome, next, on, off, days, gap }) {
+  const when = (list, what) => next ? `On ${list.length} ${next} ${what}` : `On days ${what}`
+  const [yes, no] = side.full || [when(on, side.on), when(off, side.off)], [first, second] = outcome.say(on, off), middle = mean([...on, ...off])
   return { name: `${side.name} and ${outcome.name}`, text: `${yes}, ${first}. ${no}, ${second}.`,
     example: days.find(({ day, value }) => written(day).length && (value - middle) * gap > 0)?.day }
 }
