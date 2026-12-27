@@ -4,8 +4,9 @@ import { newestFirst, written } from './journal.js'
 import { MOODS } from './moods.js'
 import { tally, total } from './tea.js'
 import { seated } from './sit.js'
+import { toldOf } from './habits.js'
 
-const LIGHTER = ['fired', 'happy', 'calm', 'okay']
+export const LIGHTER = ['fired', 'happy', 'calm', 'okay']
 const gap = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 864e5)
 const NUMBERS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine']
 
@@ -55,7 +56,7 @@ export function chapters(days) {
   return [...weeks.values()].map(({ title, days: list }, i) => {
     const count = mood => list.filter(d => d.mood === mood).length
     const { mood } = [...list].reverse().reduce((a, b) => count(b.mood) > count(a.mood) ? b : a)
-    return { number: i + 1, name: `The Week of ${VISITORS[mood]}`, dates: title, mood, count: [tally(total(list)), seated(list)].filter(Boolean).join(', '),
+    return { number: i + 1, name: `The Week of ${VISITORS[mood]}`, dates: title, mood, count: [tally(total(list)), seated(list)].filter(Boolean).join(', '), told: toldOf(list),
       lines: list.map(day => ({ date: day.date, mood: day.mood, text: opening(written(day).join(' ')) })) }
   })
 }
