@@ -30,7 +30,8 @@ function show(view, change = {}) {
   forget()
   render()
   scrollTo(0, 0)
-  $('.hummingbird').replaceWith($('.hummingbird').cloneNode()) // a new one, so it comes flying in again
+  const bird = $('.hummingbird')
+  bird?.replaceWith(bird.cloneNode()) // a new one, so it comes flying in again
 }
 
 const openDay = date => show('day', { date, skipped: [] })
