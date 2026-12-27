@@ -2,13 +2,13 @@ import { days, erase, keep, load, onSaving, putPhotos, save } from './store.js'
 import { addDays, addMonths, calendarDay, longDate, monthName, parse, period, shortDate, today, weekday } from './dates.js'
 import { askAgain, between, changeMood, excerpt, keepGoing, newestFirst, search, start } from './journal.js'
 import { backupFile, changedSince, handOver, lastBackup, restore } from './backup.js'
-import { MOODS, large, small } from './moods.js'
+import { CLOSER, felt, large, MOODS, small } from './moods.js'
 import { fill, forget, takeIn } from './photos.js'
 import { makeBooklet } from './booklet.js'
 import { climb, RULES, stand, times } from './climb.js'
 import { share } from './share.js'
 import { LENGTHS, quoteFor, ring, wakeBell } from './sit.js'
-import { chapters, ENOUGH, lastTime, often, sitting as compare } from './story.js'
+import { chapters, closest, ENOUGH, lastTime, often, sitting as compare } from './story.js'
 import { count, DRINKS, saying, tally, total } from './tea.js'
 import { blank, did, HABITS, HOURS, inHours, logged, noToTheRest, slept, tapHabit, tapHour } from './habits.js'
 import { ENOUGH as EACH, patterns } from './patterns.js'
@@ -59,7 +59,7 @@ function moodPage(day) {
 function dayPage(day) {
   const last = day.asks.at(-1)
   return `<header class="hero">${heading()}${arrows()}
-      <button class="mood" data-act="change-mood" aria-label="${MOODS[day.mood]}. Change your mood">${large(day.mood)}<b>${MOODS[day.mood]}</b></button></header>
+      <button class="mood" data-act="change-mood" aria-label="${MOODS[day.mood]}. Change your mood">${large(day.mood)}<b>${MOODS[day.mood]}${day.closer && `<small>${esc(day.closer.toLowerCase())}</small>`}</b></button></header>
     <section class="page">
       <div class="cups" id="cups">${cups(day)}</div>
       <div class="pictures" id="pictures">${pictures(day)}</div>
@@ -85,7 +85,7 @@ const sitting = s => `<figure class="sat"><img src="art/enso.webp" width="640" h
 // The last time you felt this.
 function echo(day) {
   const last = lastTime(days, day)
-  return last ? `<div class="echo"><h2>The last time you felt ${MOODS[day.mood].toLowerCase()}</h2>${entry(last.then)}${last.after ? `<p>${last.after}</p>` : ''}</div>` : ''
+  return last ? `<div class="echo"><h2>The last time you ${esc(last.name)}</h2>${entry(last.then)}${last.after ? `<p>${esc(last.after)}</p>` : ''}</div>` : ''
 }
 
 const pictures = day => day.photos.map((p, i) => `<button data-act="look" data-at="${i}" aria-label="Picture ${i + 1}"><img data-photo="${p.id}" data-size="large" width="${p.w}" height="${p.h}" alt=""></button>`).join('')
@@ -116,7 +116,7 @@ ${esc(text)}</textarea></div></div>`
 const remind = () => changedSince(lastBackup()) >= 7 ? `<div class="note"><p>${plural(changedSince(lastBackup()), 'day')} not backed up yet.</p><button data-act="back-up">Back up</button></div>` : ''
 
 const entry = (day, query) => `<button class="entry" data-act="day" data-date="${day.date}">${small(day.mood)}
-  <span><b>${shortDate(day.date)}</b>${esc(excerpt(day, query) || MOODS[day.mood])}</span>${day.photos.length ? `<img data-photo="${day.photos[0].id}" data-size="small" alt="">` : ''}</button>`
+  <span><b>${shortDate(day.date)}</b>${esc(excerpt(day, query) || felt(day))}</span>${day.photos.length ? `<img data-photo="${day.photos[0].id}" data-size="small" alt="">` : ''}</button>`
 
 function type(el) {
   const name = el.dataset.box, before = read(name)
@@ -233,7 +233,7 @@ function numbers() {
   const name = kind => DRINKS[kind][drinks[kind] === 1 ? 0 : 1]
   return `${mountain()}${monthBar()}
     ${list.length ? `<div class="figures">${figure('pages', list.length, list.length === 1 ? 'day written' : 'days written')}${figure('enso', sat.length, sat.length === 1 ? 'meditation' : 'meditations', minutes(sat.reduce((n, s) => n + s.minutes, 0)))}${Object.keys(DRINKS).map(kind => figure('drink-' + kind, drinks[kind], name(kind))).join('')}${figure('habit-sleep', slept(list) && inHours(slept(list)), 'hours a night')}${Object.keys(HABITS).map(kind => figure('habit-' + kind, did(list, kind), `${did(list, kind) === 1 ? 'day' : 'days'} you ${HABITS[kind][1]}`)).join('')}</div>
-      <h2>Your moods</h2>${tallied(often(list))}` : '<p>Nothing written this month.</p>'}
+      <h2>Your moods</h2>${tallied(often(list))}${closest(list).length ? `<p class="late">The closest words: ${esc(closest(list).slice(0, 5).map(c => `${c.word.toLowerCase()} ${c.n}`).join(', '))}.</p>` : ''}` : '<p>Nothing written this month.</p>'}
     ${mind()}`
 }
 
@@ -252,7 +252,7 @@ function mountain() {
 }
 
 function square(date) {
-  const day = days.get(date), number = Number(date.slice(8)), label = `${shortDate(date)}${day ? ', ' + MOODS[day.mood] : ''}${day?.sits.length ? ', meditated' : ''}`
+  const day = days.get(date), number = Number(date.slice(8)), label = `${shortDate(date)}${day ? ', ' + felt(day) : ''}${day?.sits.length ? ', meditated' : ''}`
   return `<button data-act="day" data-date="${date}" aria-label="${label}" ${day ? 'data-day' : ''} ${date > calendarDay() ? 'disabled' : ''} ${date === today() ? 'class="now"' : ''}>${day ? small(day.mood) : number}${day?.sits.length ? `<img class="ring" src="art/enso.webp" alt="">` : ''}</button>`
 }
 
@@ -264,7 +264,7 @@ function story() {
   return `<div class="month"><p>Chapter ${c.number} of ${all.length}<br>${c.dates}</p><div class="arrows"><button data-act="read" data-to="${at - 1}" aria-label="The chapter before" ${at ? '' : 'disabled'}>${arrow('M15 5 L8 12 L15 19')}</button>
       <button data-act="read" data-to="${at + 1}" aria-label="The next chapter" ${at < all.length - 1 ? '' : 'disabled'}>${arrow('M9 5 L16 12 L9 19')}</button></div></div>
     <article class="chapter">${large(c.mood)}<h2>${c.name}</h2>
-      ${c.lines.map(l => `<button data-act="day" data-date="${l.date}"><b>${weekday(l.date)}, ${MOODS[l.mood].toLowerCase()}.</b> ${esc(l.text)}</button>`).join('')}
+      ${c.lines.map(l => `<button data-act="day" data-date="${l.date}"><b>${weekday(l.date)}, ${esc(l.felt)}.</b> ${esc(l.text)}</button>`).join('')}
       ${c.count ? `<p>${c.count}.</p>` : ''}${c.told ? `<p>${c.told}</p>` : ''}</article>
     ${together()}
     <button class="next add" data-act="show" data-view="booklet">Make a booklet</button>`
@@ -341,7 +341,9 @@ const actions = {
     const day = days.get(ui.date), mood = el.dataset.mood
     save(day ? changeMood(days, day, mood) : start(days, ui.date, mood))
     openDay(ui.date)
+    sheet(`${small(mood)}<h2>${MOODS[mood]}. Is there a closer word?</h2><div class="choices">${CLOSER[mood].map(word => `<button data-act="closer" data-word="${word}" aria-pressed="${days.get(ui.date).closer === word}">${word}</button>`).join('')}</div><button class="quiet" data-act="closer" data-word="">Just ${MOODS[mood].toLowerCase()}</button>`, 'closer')
   },
+  closer: el => { save({ ...days.get(ui.date), closer: el.dataset.word }); actions.close(); render() },
   drink: ({ dataset: { kind, by } }) => {
     const day = days.get(ui.date), n = (day.drinks[kind] || 0) + Number(by)
     save({ ...day, drinks: { ...day.drinks, [kind]: n } })

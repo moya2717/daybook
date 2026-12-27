@@ -4,11 +4,11 @@ import { newPhone } from './phone.js'
 import { addDays, addMonths, period, today } from '../js/dates.js'
 import { ABOUT_YOU, FOR_MOOD, freshest, KEEP_GOING, promptsFor } from '../js/questions.js'
 import { askAgain, between, changeMood, excerpt, keepGoing, merge, search, start, written } from '../js/journal.js'
-import { MOODS } from '../js/moods.js'
+import { CLOSER, MOODS } from '../js/moods.js'
 import { saying, tally, total } from '../js/tea.js'
 import { QUOTES, quoteFor, seated } from '../js/sit.js'
 import { climb, stand } from '../js/climb.js'
-import { chapters, lastTime, opening, sitting } from '../js/story.js'
+import { chapters, closest, lastTime, opening, sitting } from '../js/story.js'
 import { HABITS, inHours, noToTheRest, tapHabit, tapHour } from '../js/habits.js'
 import { ENOUGH, patterns } from '../js/patterns.js'
 import { layOut, makePDF, rows, wrap } from '../js/booklet.js'
@@ -55,6 +55,11 @@ const deepDays = new Map()
 for (let i = 0; i < 12; i++) { deepDays.set(day.date, deep); deep = answer(keepGoing(deepDays, deep), i + 1, 'more') }
 check('keeps going without repeating itself', new Set(deep.asks.map(a => a.q)).size === 13 && deep.asks[0].a === 'Soup')
 
+// Closer words
+const near = { ...answer(day, 0, 'Soup'), closer: 'Grateful' }
+check('six closer words for every mood, and none in two places', Object.keys(MOODS).every(m => CLOSER[m].length === 6) && new Set([...Object.values(CLOSER).flat(), ...Object.values(MOODS)]).size === 70)
+check('the same mood keeps its word and prompt, a new one lets the word go', changeMood(none, near, 'happy').closer === 'Grateful' && changeMood(none, day, 'happy').asks[0].q === day.asks[0].q && changeMood(none, near, 'down').closer === '')
+
 // Finding
 const some = new Map([['2026-12-25', { ...answer(day, 0, 'Café con Mamá, then a long run'), free: '' }], ['2026-11-25', { ...start(none, '2026-11-25', 'calm'), free: 'A quiet month' }], ['2026-12-18', { ...start(none, '2026-12-18', 'tired'), free: 'Week' }]])
 check('finds words in any order, without accents', search(some, 'run mama').length === 1)
@@ -88,6 +93,11 @@ const felt = log([['2026-12-01', 'stressed', 'First'], ['2026-12-03', 'stressed'
 const echo = lastTime(felt, felt.get('2026-12-10'))
 check('the last time you felt this, and what came after', echo.then.asks[0].a === 'Second' && echo.after === 'Three days later you were calm.')
 check('nothing to say the first time', lastTime(felt, felt.get('2026-12-01')) === null && lastTime(felt, felt.get('2026-12-09')) === null)
+const words = log([['2026-12-01', 'anxious'], ['2026-12-02', 'anxious'], ['2026-12-03', 'calm'], ['2026-12-05', 'anxious']])
+for (const [date, closer] of [['2026-12-01', 'On edge'], ['2026-12-02', 'Worried'], ['2026-12-03', 'Relieved'], ['2026-12-05', 'On edge']]) words.get(date).closer = closer
+const closerEcho = lastTime(words, words.get('2026-12-05')), looser = lastTime(words, { ...words.get('2026-12-05'), closer: 'Afraid' })
+check('the closer word is looked for first, then the mood', closerEcho.then.date === '2026-12-01' && closerEcho.name === 'were on edge' && closerEcho.after === 'Two days later you were relieved.' && looser.then.date === '2026-12-02' && looser.name === 'felt anxious')
+check('the story uses the closer word, and counts still go by the mood', chapters(words)[0].lines.map(l => l.felt).join() === 'on edge,worried,relieved,on edge' && chapters(words)[0].mood === 'anxious' && closest([...words.values()])[0].word === 'On edge' && closest([...felt.values()]).length === 0)
 check('it never looks ahead', lastTime(felt, felt.get('2026-12-03')).after === '')
 const quiet = log([['2026-11-01', 'down'], ...Array.from({ length: 12 }, (_, i) => [`2026-12-${String(i + 1).padStart(2, '0')}`, i % 2 ? 'angry' : i < 8 ? 'calm' : 'tired', 'x', i % 2 ? [] : [sat(i + 1)]])])
 const side = sitting(quiet)
@@ -176,7 +186,7 @@ check('the next save brings the failed one along', phone.disk.days.get('2026-12-
 // Backing up, losing the phone, restoring
 const jpeg = text => new Blob([text], { type: 'image/jpeg' })
 await putPhotos([{ id: 'one', large: jpeg('big picture'), small: jpeg('little') }])
-await save({ ...typing, free: text, photos: [{ id: 'one', w: 4, h: 3 }], drinks: { coffee: 2, tea: 1 }, sits: [{ at: 7, minutes: 10, quote: 'Be still', by: 'A book' }], sleep: 6.5, habits: { drink: false, stretch: true } })
+await save({ ...typing, free: text, photos: [{ id: 'one', w: 4, h: 3 }], drinks: { coffee: 2, tea: 1 }, sits: [{ at: 7, minutes: 10, quote: 'Be still', by: 'A book' }], sleep: 6.5, habits: { drink: false, stretch: true }, closer: 'Proud' })
 const file = await backupFile(), before = JSON.stringify([...days.values()])
 const next = newPhone()
 await load()
@@ -184,6 +194,7 @@ check('a new phone starts empty', !days.size)
 const { changed } = await restore(file)
 check('every day comes back exactly', changed === 2 && JSON.stringify([...days.values()]) === before && next.disk.days.size === 2)
 check('sittings come back too', days.get('2026-12-25').sits[0]?.quote === 'Be still')
+check('the closer word comes back too', days.get('2026-12-25').closer === 'Proud')
 check('sleep and habits come back too, a no as a no', days.get('2026-12-25').sleep === 6.5 && JSON.stringify(days.get('2026-12-25').habits) === '{"drink":false,"stretch":true}')
 check('drinks come back too', tally(days.get('2026-12-25').drinks) === '2 coffees, 1 tea')
 check('pictures come back too', await (await getPhoto('one')).large.text() === 'big picture' && await (await getPhoto('one')).small.text() === 'little' && (await getPhoto('one')).large.type === 'image/jpeg')
@@ -211,7 +222,7 @@ check('only pictures no day holds are cleared', !await getPhoto('stray') && Bool
 const old = { date: '2026-12-26', mood: 'anxious', asks: [{ q: 'What is your stomach trying to tell you?', a: 'Test on Tuesday' }], free: 'Slept fine', createdAt: 5, updatedAt: 9 }
 const lived = newPhone({ days: new Map([[old.date, old], ['2026-12-27', { ...old, date: '2026-12-27', mood: 'heartbroken' }]]) })
 await load()
-check('every entry survives the update', days.size === 2 && JSON.stringify({ ...days.get(old.date), photos: undefined, drinks: undefined, sits: undefined, sleep: undefined, habits: undefined }) === JSON.stringify(old) && tally(days.get(old.date).drinks) === '' && days.get(old.date).photos.length === 0 && days.get(old.date).sleep === null && !Object.keys(days.get(old.date).habits).length && lived.disk.days.size === 2 && lived.disk.photos.size === 0)
+check('every entry survives the update', days.size === 2 && JSON.stringify({ ...days.get(old.date), photos: undefined, drinks: undefined, sits: undefined, sleep: undefined, habits: undefined, closer: undefined }) === JSON.stringify(old) && tally(days.get(old.date).drinks) === '' && days.get(old.date).photos.length === 0 && days.get(old.date).sleep === null && days.get(old.date).closer === '' && !Object.keys(days.get(old.date).habits).length && lived.disk.days.size === 2 && lived.disk.photos.size === 0)
 await save({ ...days.get(old.date), free: 'Slept fine. Still here.' })
 check('and can still be written in', lived.disk.days.get(old.date).free === 'Slept fine. Still here.' && lived.disk.days.get(old.date).createdAt === 5)
 const first1 = new File([JSON.stringify({ app: 'daybook', version: 1, days: [{ ...old, date: '2026-12-20' }] }, null, 1)], 'Daybook-backup-2026-12-26.json')

@@ -1,7 +1,7 @@
 // What your days say when you put them side by side. All of it is counted or copied from your own entries, on the phone.
 import { period } from './dates.js'
 import { newestFirst, written } from './journal.js'
-import { MOODS } from './moods.js'
+import { felt, MOODS } from './moods.js'
 import { tally, total } from './tea.js'
 import { seated } from './sit.js'
 import { toldOf } from './habits.js'
@@ -13,13 +13,17 @@ const NUMBERS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eig
 // Each mood with how many days it had, the most common first.
 export const often = list => Object.keys(MOODS).map(mood => ({ mood, n: list.filter(d => d.mood === mood).length })).filter(m => m.n).sort((a, b) => b.n - a.n)
 
-// The last day before this one with the same mood and some words on it, and, for the
+// The closer words, the most common first.
+export const closest = list => [...new Set(list.map(d => d.closer).filter(Boolean))].map(word => ({ word, n: list.filter(d => d.closer === word).length })).sort((a, b) => b.n - a.n)
+
+// The last day before this one with the same closer word, or else the same mood, and some words on it. And, for the
 // heavier moods, how long until something lighter came.
 export function lastTime(days, day) {
-  const before = newestFirst(days).filter(d => d.date < day.date), then = before.find(d => d.mood === day.mood && written(d).length)
+  const before = newestFirst(days).filter(d => d.date < day.date), same = before.filter(d => d.mood === day.mood && written(d).length)
+  const near = day.closer && same.find(d => d.closer === day.closer), then = near || same[0]
   if (!then) return null
   const after = !LIGHTER.includes(day.mood) && before.filter(d => d.date > then.date && d.mood !== then.mood && LIGHTER.includes(d.mood)).at(-1), n = after && gap(then.date, after.date)
-  return { then, after: after ? `${n === 1 ? 'The next day' : `${NUMBERS[n] ? NUMBERS[n][0].toUpperCase() + NUMBERS[n].slice(1) : n} days later`} you were ${MOODS[after.mood].toLowerCase()}.` : '' }
+  return { then, name: near ? `were ${day.closer.toLowerCase()}` : `felt ${MOODS[day.mood].toLowerCase()}`, after: after ? `${n === 1 ? 'The next day' : `${NUMBERS[n] ? NUMBERS[n][0].toUpperCase() + NUMBERS[n].slice(1) : n} days later`} you were ${felt(after).toLowerCase()}.` : '' }
 }
 
 // Days you sat beside days you didn't, since the first time you sat. It waits for five of each, because less than that is only chance.
@@ -57,6 +61,6 @@ export function chapters(days) {
     const count = mood => list.filter(d => d.mood === mood).length
     const { mood } = [...list].reverse().reduce((a, b) => count(b.mood) > count(a.mood) ? b : a)
     return { number: i + 1, name: `The Week of ${VISITORS[mood]}`, dates: title, mood, count: [tally(total(list)), seated(list)].filter(Boolean).join(', '), told: toldOf(list),
-      lines: list.map(day => ({ date: day.date, mood: day.mood, text: opening(written(day).join(' ')) })) }
+      lines: list.map(day => ({ date: day.date, felt: felt(day).toLowerCase(), text: opening(written(day).join(' ')) })) }
   })
 }

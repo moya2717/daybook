@@ -1,6 +1,6 @@
 # Daybook
 
-A private daily journal for your phone. It opens on one question: what mood are you in? Tap a painting and it gives you one prompt, and a single line is a whole answer. If you get stuck, **Help me keep going** asks the next thing. The free thought box takes anything else, pictures go in too, and three cups count your coffee, energy drinks and tea. Two quick rows of taps keep last night's sleep and five habits, and a blank stays a blank, not a no. An old tea master has a word for every mood, and a timer with a bell keeps your meditation: each sitting leaves a line from an old book on the day. Everything saves as you type.
+A private daily journal for your phone. It opens on one question: what mood are you in? Tap a painting, pick a closer word if one fits, and it gives you one prompt, and a single line is a whole answer. If you get stuck, **Help me keep going** asks the next thing. The free thought box takes anything else, pictures go in too, and three cups count your coffee, energy drinks and tea. Two quick rows of taps keep last night's sleep and five habits, and a blank stays a blank, not a no. An old tea master has a word for every mood, and a timer with a bell keeps your meditation: each sitting leaves a line from an old book on the day. Everything saves as you type.
 
 - **Today** opens straight to the day. Until 4 AM it's still last night.
 - **Look back** has three pages. **Days** shows a painting for every day and searches everything you've written. **Numbers** shows a small climber on a mountain that grows as you write, the month's counts, and your moods on days you meditated and days you didn't. **Story** strings your own words together, a chapter a week, points out what tends to go together once there are enough days to tell, and makes a booklet (a PDF) of any week, month or year.
@@ -16,6 +16,6 @@ Open the app's address in Safari, tap Share, then Add to Home Screen. Write in t
 
 ## Change it
 
-Plain JavaScript, no build step, nothing to install. The questions are in `js/questions.js`, the tea master's sayings in `js/tea.js`, the meditation quotes in `js/sit.js`, the habits in `js/habits.js`, what the story compares in `js/patterns.js` and the moods in `js/moods.js`, with their paintings in `art/`. After any change, raise `VERSION` in `sw.js` so phones pick it up, and run `node tests/run.js`.
+Plain JavaScript, no build step, nothing to install. The questions are in `js/questions.js`, the tea master's sayings in `js/tea.js`, the meditation quotes in `js/sit.js`, the habits in `js/habits.js`, what the story compares in `js/patterns.js` and the moods and their closer words in `js/moods.js`, with their paintings in `art/`. After any change, raise `VERSION` in `sw.js` so phones pick it up, and run `node tests/run.js`.
 
 The heading font is Yuji Boku, under the SIL Open Font License (`fonts/OFL.txt`).
