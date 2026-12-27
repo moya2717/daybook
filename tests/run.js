@@ -314,6 +314,31 @@ const bare = layOut(starred(past), 'Starred days', measure)
 check('a booklet with no days has nothing that breaks it', bare[0][0].kind === 'cover')
 check('the PDF points at the right places', [...pdf.matchAll(/(\d{10}) 00000 n/g)].every(([, at], i) => pdf.slice(Number(at)).startsWith(`${i + 1} 0 obj`)))
 
+// Day or night
+const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), css = read('css/app.css')
+const wear = (stored, night) => {
+  const root = new Set(), bar = {}, phone = { matches: night, addEventListener: (_, fn) => { phone.turn = to => { phone.matches = to; fn() } } }
+  const document = { documentElement: { classList: { toggle: (name, on) => on ? root.add(name) : root.delete(name) } }, querySelector: () => bar }
+  const look = new Function('matchMedia', 'document', 'localStorage', read('js/look.js') + '; return look')(() => phone, document, stored)
+  return { look, phone, bar, dark: () => root.has('dark') }
+}
+const drawer = (saved = {}) => ({ getItem: k => saved[k] ?? null, setItem: (k, v) => { saved[k] = v } }), kept = drawer(), broken = { getItem() { throw 1 }, setItem() { throw 1 } }
+const matching = wear(kept, true)
+check('it matches the phone until you choose', matching.dark() && !wear(drawer(), false).dark())
+matching.phone.turn(false)
+check('and turns with it', !matching.dark())
+matching.look.choose('dark')
+check('dark stays dark, whatever the phone does', matching.dark() && wear(kept, false).dark())
+matching.look.choose('light')
+check('and so does light', !matching.dark() && !wear(kept, true).dark())
+check('a phone that keeps nothing still lets you choose', (() => { const w = wear(broken, false); w.look.choose('dark'); return w.dark() })())
+const paint = (block, name) => css.match(new RegExp(`\\n${block} \\{[^}]*--${name}: (#\\w{6})`))[1]
+check('the bar around the app matches the paper', matching.look.colors.light === paint(':root', 'paper') && matching.look.colors.dark === paint('.dark', 'paper') && matching.bar.content === paint(':root', 'paper'))
+const shine = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4).reduce((sum, c, i) => sum + c * [.2126, .7152, .0722][i], 0)
+const contrast = (a, b) => { const [hi, lo] = [shine(a), shine(b)].sort((x, y) => y - x); return (hi + .05) / (lo + .05) }
+const night = name => paint('.dark', name)
+check('words are easy to read at night', contrast(night('ink'), night('sheet')) > 10 && ['soft', 'red'].every(c => ['paper', 'sheet'].every(p => contrast(night(c), night(p)) > 6)) && contrast(night('on-fill'), night('fill')) > 6 && contrast(night('on-seal'), night('seal')) > 4.5)
+
 // Every file the app needs is on the offline list
 const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8')
 const listed = new Function('self', `${sw.slice(0, sw.indexOf('// Each version'))}; return FILES`)({}).slice(1), folder = f => readdirSync(new URL(`../${f}`, import.meta.url)).filter(n => !n.endsWith('.txt')).map(n => `${f}/${n}`)

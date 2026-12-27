@@ -4,7 +4,7 @@ A private daily journal for your phone. It opens on one question: what mood are 
 
 - **Today** opens straight to the day. Until 4 AM it's still last night. It brings back what you wrote a year, a month or a week ago, unless that was a hard day.
 - **Look back** has three pages. **Days** shows a painting for every day and searches everything you've written, or shows only the days you starred. **Numbers** shows a small climber on a mountain that grows as you write, the month's counts, and your moods on days you meditated and days you didn't. **Story** strings your own words together, a chapter a week, ends each with what you came back as and what the garden’s tiny religion made of it, points out what tends to go together once there are enough days to tell, and makes a booklet (a PDF) of any week, month or year, or of your starred days.
-- **Keep safe** makes a backup of every day and picture, and brings one back.
+- **Keep safe** makes a backup of every day and picture, and brings one back. It also holds the choice of day or night: match the phone, light, or dark, where the garden is lit from behind and faint spirits glow behind the pages.
 
 ## Your words stay on your phone
 

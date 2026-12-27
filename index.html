@@ -8,6 +8,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="description" content="A private daily journal that opens with your mood and gives you one good prompt.">
 <meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f3ecdd">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -17,10 +18,12 @@
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="preload" href="fonts/yuji-boku.woff2" as="font" type="font/woff2" crossorigin>
+<script src="js/look.js"></script>
 <link rel="stylesheet" href="css/app.css">
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
+<div id="night" aria-hidden="true"><i class="lantern"></i><i class="moth"></i><i class="koi"></i><i class="steam"></i><i class="snail"></i></div>
 <main id="app"></main>
 <nav aria-label="Sections">
   <button data-act="show" data-view="day">Today</button>

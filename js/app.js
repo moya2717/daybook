@@ -36,6 +36,7 @@ const openDay = date => show('day', { date, skipped: [] })
 
 function render() {
   const day = days.get(ui.date)
+  document.body.dataset.view = ui.view
   $('#app').innerHTML = ui.view === 'back' ? lookBack() : ui.view === 'booklet' ? booklet() : ui.view === 'safe' ? keepSafe() : day && !ui.picking ? dayPage(day) : moodPage(day)
   fill($('#app'))
   const at = ui.view === 'safe' || ui.view === 'day' && ui.date === today() ? ui.view : 'back'
@@ -396,6 +397,8 @@ function keepSafe() {
       <h2>Restore</h2>
       <p>Adds the days from a backup. Newer words are never replaced by older ones.</p>
       <label class="next">Choose a backup<input type="file" id="restore" accept=".zip,.json,application/zip,application/json"></label>
+      <h2>Day or night</h2>
+      <div class="choices looks">${Object.keys(look.choices).map(l => `<button data-act="dress" data-look="${l}" aria-pressed="${look.chosen === l}">${look.choices[l]}</button>`).join('')}</div>
       <h2>Who can read it</h2>
       <p>Anyone holding this phone unlocked. The app has no account, no ads and no tracking, and it’s built so that it can’t send your words or pictures anywhere. It leaves out where and when a picture was taken.</p>
       <p>Talking uses Apple’s keyboard, not this app. Depending on your iPhone’s language and settings, Apple may handle the sound on its own servers.</p>
@@ -516,6 +519,7 @@ const actions = {
     render()
     sheet(`${JAR}<h2>${reply(how, worry.text)}</h2><p>${score(days)}</p><button class="next" data-act="close">Close the lid</button>`, 'jar')
   },
+  dress: el => { look.choose(el.dataset.look); document.querySelectorAll('[data-look]').forEach(b => b.setAttribute('aria-pressed', b === el)) },
   sit: () => sheet(`<h2>How many minutes?</h2><p>A bell rings when you begin and when you’re done. Keep the app open.</p><div class="choices">${LENGTHS.map(n => `<button data-act="begin" data-minutes="${n}" aria-label="${n} minutes">${n}</button>`).join('')}</div><button class="quiet" data-act="close">Not now</button>`, 'lengths'),
   begin: el => { actions.close(); beginSitting(Number(el.dataset.minutes)) },
   'end-sit': () => finishSitting(Math.floor((Date.now() - sit.start) / 60000)),
