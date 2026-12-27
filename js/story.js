@@ -1,12 +1,10 @@
 // What your days say when you put them side by side. All of it is counted or copied from your own entries, on the phone.
 import { addDays, addMonths, period } from './dates.js'
 import { newestFirst, written } from './journal.js'
-import { felt, MOODS } from './moods.js'
+import { felt, LIGHTER, MOODS } from './moods.js'
 import { tally, total } from './tea.js'
 import { seated } from './sit.js'
 import { toldOf } from './habits.js'
-
-export const LIGHTER = ['fired', 'happy', 'grateful', 'calm', 'okay']
 
 // Days the app doesn't joke about: a heavy mood, or words like these, whatever the mood. Too many is better than one too few.
 const HEAVY = ['down', 'heartbroken']

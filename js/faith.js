@@ -3,9 +3,10 @@
 // They only ever see words on this list, so no name, no person and nothing private can become holy.
 import { addDays, weekday } from './dates.js'
 import { written } from './journal.js'
+import { LIGHTER } from './moods.js'
 import { tender, turn } from './reborn.js'
 import { SPIRITS } from './spirits.js'
-import { heavy, LIGHTER } from './story.js'
+import { heavy } from './story.js'
 
 const THINGS = new Set(`apple avocado bacon bagel banana bean biscuit blueberry bread breakfast broccoli broth brownie burger burrito butter cake candy carrot casserole cereal cheese cherry chicken chili chip chocolate coffee cookie corn croissant cucumber cupcake curry dinner donut dumpling egg empanada fish garlic grape gravy guacamole ham honey jam ketchup lasagna lemon lunch mango meatball melon milk muffin mushroom mustard noodle oatmeal omelet onion orange pancake pasta peach peanut pepper pickle pie pineapple pizza popcorn potato pretzel pumpkin quesadilla ramen rice salad salmon salsa sandwich sausage smoothie snack soup spaghetti steak stew strawberry sushi taco tamale tea toast tofu tomato tortilla turkey waffle watermelon yogurt
   bathtub blanket blender bookshelf bottle bowl box broom bucket button candle carpet chair closet clock couch cup curtain cushion desk dish dishwasher door drawer dryer faucet fence floor fork freezer fridge furniture garage hallway hammer hammock jar kettle key keyboard kitchen ladder lamp laundry lawnmower mailbox mattress microwave mirror mop mug napkin oven pan pantry pillow plate porch printer puzzle radio roof rug screwdriver shelf shower sink sofa spoon stair stapler stove table television toaster toilet towel tub umbrella vacuum vase wall window

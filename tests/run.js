@@ -4,7 +4,7 @@ import { newPhone } from './phone.js'
 import { addDays, addMonths, period, today } from '../js/dates.js'
 import { ABOUT_YOU, FOR_MOOD, freshest, KEEP_GOING, promptsFor } from '../js/questions.js'
 import { askAgain, between, changeMood, excerpt, keepGoing, merge, search, starred, start, written } from '../js/journal.js'
-import { CLOSER, MOODS } from '../js/moods.js'
+import { CLOSER, LIGHTER, MOODS } from '../js/moods.js'
 import { saying, tally, total } from '../js/tea.js'
 import { QUOTES, quoteFor, seated } from '../js/sit.js'
 import { climb, stand } from '../js/climb.js'
@@ -38,12 +38,21 @@ check('a month and a year', dec.from === '2026-12-01' && dec.to === '2026-12-31'
 
 // Questions
 check('every mood has paintings and prompts', Object.keys(MOODS).every(m => FOR_MOOD[m]?.length >= 8 && ['', '-small'].every(s => existsSync(new URL(`../art/${m}${s}.webp`, import.meta.url)))) && Object.keys(FOR_MOOD).length === Object.keys(MOODS).length)
-const all = [...Object.values(FOR_MOOD).flat(), ...ABOUT_YOU, ...KEEP_GOING]
+const all = [...Object.values(FOR_MOOD).flat(), ...Object.values(ABOUT_YOU).flat(), ...KEEP_GOING]
 check('no question appears twice', new Set(all).size === all.length)
 check('picks the first new one, then the oldest', freshest(['a', 'b'], ['a']) === 'b' && freshest(['a', 'b'], ['a', 'b', 'a']) === 'b')
 const year = new Map()
 for (let i = 0; i < 60; i++) { const date = `2027-0${1 + Math.floor(i / 28)}-${String(i % 28 + 1).padStart(2, '0')}`; year.set(date, start(year, date, i % 2 ? 'okay' : 'tired')) }
-check('two moods, 52 days, no repeat', new Set([...year.values()].slice(0, 52).map(d => d.asks[0].q)).size === 52 && [...year.values()].every(d => d.asks[0].q))
+check('two moods, 60 days, no repeat', new Set([...year.values()].map(d => d.asks[0].q)).size === 60)
+const kindOf = q => Object.keys(ABOUT_YOU).find(k => ABOUT_YOU[k].includes(q)) || 'mood', moodsOf = Object.keys(MOODS), diary1 = new Map()
+for (let i = 0; i < 400; i++) { const date = addDays('2027-01-01', i); diary1.set(date, start(diary1, date, moodsOf[i * i % 12])) }
+const opened = [...diary1.values()].map(d => ({ ...d, q: d.asks[0].q, kind: kindOf(d.asks[0].q) }))
+check('two days in a row never ask for the same kind', opened.slice(0, 80).every((d, i) => !i || d.kind !== opened[i - 1].kind))
+check('and the first weeks go through every kind', new Set(opened.slice(0, 30).map(d => d.kind)).size === Object.keys(ABOUT_YOU).length + 1)
+check('a hard day is never asked anything silly', opened.every(d => LIGHTER.includes(d.mood) || !['playful', 'whatIf'].includes(d.kind)))
+check('only one asks for a moment from today', all.filter(q => /moment|remember about/i.test(q)).length === 1)
+const old1 = { ...start(new Map(), '2026-12-26', 'happy'), asks: [{ q: 'What’s one moment from today you’d like to keep?', a: 'The kettle' }] }
+check('a day keeps a question the app no longer asks', changeMood(new Map([[old1.date, old1]]), old1, 'calm').asks[0].q === old1.asks[0].q && start(new Map([[old1.date, old1]]), '2026-12-27', 'happy').asks[0].q)
 
 // A day
 const none = new Map(), day = start(none, '2026-12-25', 'happy')

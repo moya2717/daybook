@@ -3,7 +3,7 @@
 import { addDays } from './dates.js'
 import { inHours, logged } from './habits.js'
 import { newestFirst, written } from './journal.js'
-import { LIGHTER } from './story.js'
+import { LIGHTER } from './moods.js'
 
 // A pattern needs this many days on each side, a gap you'd notice, and a gap that chance alone would show
 // less than once in three hundred tries. It looks at many pairs, so anything looser would keep finding things that aren't there.

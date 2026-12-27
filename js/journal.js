@@ -1,5 +1,5 @@
 // What the app knows about your days: starting one, reading one, finding one, and bringing two copies together.
-import { freshest, KEEP_GOING, promptsFor } from './questions.js'
+import { freshest, KEEP_GOING, nextPrompt } from './questions.js'
 import { blank } from './habits.js'
 import { most, tally } from './tea.js'
 
@@ -8,17 +8,19 @@ const asked = (days, skipped = []) => [...newestFirst(days).reverse().flatMap(da
 
 // Everything a day can hold besides its mood and words, before you've touched it. Days from older versions get what they're missing from here.
 export const UNTOUCHED = { closer: '', photos: [], drinks: {}, sits: [], sleep: null, habits: {}, worries: [], starred: false }
-export const start = (days, date, mood) => ({ date, mood, asks: [{ q: freshest(promptsFor(mood), asked(days)), a: '' }], free: '', ...UNTOUCHED })
+export const start = (days, date, mood) => ({ date, mood, asks: [{ q: nextPrompt(mood, asked(days)), a: '' }], free: '', ...UNTOUCHED })
 
 // Swaps the last question for another, unless you've already answered it.
 export function askAgain(days, day, skipped) {
-  const last = day.asks.at(-1), list = day.asks.length === 1 ? promptsFor(day.mood) : KEEP_GOING
-  return last.a.trim() ? day : { ...day, asks: [...day.asks.slice(0, -1), { q: freshest(list, asked(days, skipped)), a: '' }] }
+  const last = day.asks.at(-1), before = asked(days, skipped), q = day.asks.length === 1 ? nextPrompt(day.mood, before) : freshest(KEEP_GOING, before)
+  return last.a.trim() ? day : { ...day, asks: [...day.asks.slice(0, -1), { q, a: '' }] }
 }
-// A new mood lets go of the old one's closer word.
+// A new mood lets go of the old one's closer word, and of its question if you haven't answered.
 export function changeMood(days, day, mood) {
   const now = { ...day, mood, closer: mood === day.mood ? day.closer : '' }
-  return day.asks.length > 1 || mood === day.mood ? now : askAgain(days, now, [])
+  if (day.asks.length > 1 || day.asks[0].a.trim() || mood === day.mood) return now
+  const others = new Map([...days].filter(([date]) => date !== day.date))
+  return { ...now, asks: start(others, day.date, mood).asks }
 }
 export const keepGoing = (days, day) => ({ ...day, asks: [...day.asks, { q: freshest(KEEP_GOING, asked(days)), a: '' }] })
 

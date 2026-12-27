@@ -5,6 +5,9 @@ export const MOODS = {
   grateful: 'Grateful', confused: 'Confused',
 }
 
+// The good ones. The rest get a gentler app.
+export const LIGHTER = ['fired', 'happy', 'grateful', 'calm', 'okay']
+
 // Six closer words behind each mood. They only add to it: everything the app counts goes by the twelve. A day keeps the
 // word itself, so changing this list never touches what you've already picked.
 export const CLOSER = {
