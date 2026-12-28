@@ -152,6 +152,7 @@ check('every quote says where it is from, and none repeats', QUOTES.every(q => q
 
 // The brush
 check('it starts dry, ends finished, and only ever adds', ANIMALS.every(a => unpainted(a, 0).every(n => n === 1) && unpainted(a, 1).every(n => n < 1e-9) && [.1, .4, .7].every(t => unpainted(a, t).every((n, i) => n >= unpainted(a, t + .1)[i]))))
+check('the whole page is uncovered, right to its edges', ANIMALS.every(a => painting(a).match(/<mask [^>]*>/g).every(m => m.includes('x="0" y="0" width="240" height="240"'))))
 check('one stroke at a time, the eye last', ANIMALS.every(a => Array.from({ length: 99 }, (_, i) => unpainted(a, (i + 1) / 100)).every(left => left.filter(n => n > 0 && n < 1).length <= 1 && left.every((n, i) => !i || n >= left[i - 1])) && unpainted(a, .98).at(-1) === 1))
 check('a new animal each time you sit it out, and the first again after the last', nextAnimal([]) === ANIMALS[0] && nextAnimal([sat(1), { ...sat(2), spirit: 'koi' }, { ...sat(3), spirit: '' }]) === ANIMALS[1] && nextAnimal(ANIMALS.map(spirit => ({ spirit }))) === ANIMALS[0])
 check('every animal has its pictures', ANIMALS.every(a => [...(painting(a) + awake(a)).matchAll(/art\/[\w-]+\.webp/g)].every(([file]) => existsSync(new URL('../' + file, import.meta.url)))))
@@ -173,7 +174,7 @@ const side = sitting(quiet)
 check('days you sat beside days you did not, from the first sitting on', side.ready && side.sat.days === 6 && side.sat.lighter === 4 && side.sat.often[0].mood === 'calm' && side.not.days === 6 && side.not.lighter === 0)
 check('too few days to compare says so', !sitting(felt).ready && !sitting(new Map([...quiet].slice(0, 6))).ready)
 const book = chapters(felt)
-check('a chapter for each week, named for its visitor', book.length === 2 && book[0].name === 'The Week of the One-Eyed Umbrella' && book[1].number === 2 && book[0].days.map(d => d.date).join() === '2026-12-01,2026-12-03,2026-12-04')
+check('a chapter for each week, named for its visitor', book.length === 2 && book[0].name === 'The Week of the Bristling Porcupine' && book[1].number === 2 && book[0].days.map(d => d.date).join() === '2026-12-01,2026-12-03,2026-12-04')
 const told = (...parts) => ({ asks: parts.map(a => ({ q: 'q', a })), free: '' })
 check('a day in one line is the fullest sentence that fits', gist(told('Soup.', 'I called my sister and we laughed. It was late.')) === 'I called my sister and we laughed.' && gist(told('One two. Three four five.', 'Six'), 10) === 'One two.')
 check('plans aren’t the day, unless they’re all there is', gist(answer(answer(answer(day, 1, 'Call the bank about the very long form'), 3, 'Leave earlier for the bus'), 0, 'Soup')) === 'Soup' && gist(answer(day, 1, 'Call the bank')) === 'Call the bank')

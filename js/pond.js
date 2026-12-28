@@ -2,7 +2,7 @@
 // newest are out while the rest are asleep in the reeds.
 import { ANIMALS } from './brush.js'
 
-const AIR = [[250, 120], [560, 78], [52, 236], [420, 214], [730, 226], [96, 36], [300, 0]], WATER = [[500, 470], [190, 400], [660, 360]], BANK = [[640, 540], [24, 530]]
+const AIR = [[250, 120], [560, 78], [52, 236], [420, 214], [730, 226], [96, 36], [300, 0]], WATER = [[450, 440], [190, 400], [660, 360]], BANK = [[640, 540], [24, 530]]
 const HOME = { koi: WATER, snail: BANK, moth: AIR, lantern: AIR, hummingbird: AIR }
 
 export const spirits = days => days.flatMap(day => day.sits).filter(s => ANIMALS.includes(s.spirit)).sort((a, b) => b.at - a.at).map(s => s.spirit)

@@ -131,7 +131,7 @@ cite { font-style: normal; font-size: 15px; color: var(--soft); margin-top: 4px 
 :is(.sitting, .pond) [data-layer=lantern] { animation-name: drift }
 :is(.sitting, .pond) [data-layer=snail] { animation-name: creep; animation-duration: 7s; transform-origin: 20% 80% }
 :is(.sitting, .pond) [data-layer=hummingbird] { animation-name: hover }
-:is(.sitting, .pond) [data-layer=wings] { animation-name: hover, wingbeat; animation-duration: 5s, .4s; transform-origin: 50% 43% }
+:is(.sitting, .pond) [data-layer=wings] { animation-name: hover, wingbeat; animation-duration: 5s, .4s; transform-origin: 50% 41% }
 .sitting .awake img:last-child { animation: dry 2.5s ease-in }
 @keyframes dry { from { opacity: 1 } }
 @keyframes bloom { from { opacity: 0 } }
@@ -307,7 +307,7 @@ dialog .quiet { justify-self: center }
    in each time, looks around for a quarter of a minute and settles, and it waits while you write. */
 .dark body { isolation: isolate }
 .dark #night { display: block; position: fixed; z-index: -1; inset: 0; overflow: hidden }
-#night i { position: absolute; width: 200px; height: 200px; background-size: contain; opacity: .2; transition: transform 9s cubic-bezier(.3, 0, .2, 1) }
+#night i { position: absolute; width: 200px; height: 200px; background-size: contain; opacity: .14; transition: transform 9s cubic-bezier(.3, 0, .2, 1) }
 .lantern { background-image: url(../art/night-lantern.webp); transform: translate(60vw, 46vh) rotate(8deg) }
 .moth { background-image: url(../art/night-moth.webp); transform: translate(-16vw, 24vh) rotate(-14deg) }
 .koi { background-image: url(../art/night-koi.webp); transform: translate(-6vw, 66vh) rotate(-6deg) }
@@ -315,7 +315,7 @@ dialog .quiet { justify-self: center }
 .snail { background-image: url(../art/night-snail.webp); transform: translate(110vw, 70vh) }
 .hummingbird { background-image: url(../art/night-hummingbird.webp) }
 #night .hummingbird { width: 132px; height: 132px; transform: translate(60vw, 74vh); animation: dart 16s ease-in-out }
-.hummingbird::before { content: ''; position: absolute; inset: 0; background: url(../art/night-wings.webp) 0 0 / contain; transform-origin: 50% 43%; animation: beat .11s ease-in-out 144 alternate }
+.hummingbird::before { content: ''; position: absolute; inset: 0; background: url(../art/night-wings.webp) 0 0 / contain; transform-origin: 50% 41%; animation: beat .11s ease-in-out 144 alternate }
 .typing .hummingbird, .typing .hummingbird::before { animation-play-state: paused }
 @keyframes beat { to { transform: scaleY(.12) } }
 @keyframes dart {
