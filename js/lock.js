@@ -4,7 +4,7 @@ import { forgot, isRight, isSet, justHere, LENGTH, opensAt, resting, setPin, ste
 
 const door = document.body.appendChild(Object.assign(document.createElement('dialog'), { id: 'lock' }))
 const $ = selector => door.querySelector(selector)
-let shut = false, typed = '', full, opened
+let shut = false, typed = '', full, opened, waiting
 
 const KEYS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 'quiet', 0, 'back']
 const key = k => k === 'quiet' ? '<span></span>' : k === 'back' ? '<button data-key="back" aria-label="Take one back">←</button>' : `<button data-key="${k}">${k}</button>`
@@ -42,7 +42,10 @@ function ask() {
     if (!await isRight(digits)) return again(wrong())
     open(at ? 'The one-day wait is called off. If you didn’t start it, someone else had your phone.' : '')
   })
-  if (at) again(`It opens by itself ${when(at)}.`)
+  if (!at) return
+  again(`It opens by itself ${when(at)}.`)
+  clearTimeout(waiting)
+  waiting = setTimeout(() => { if (shut) ask() }, at - Date.now()) // in case you're looking at it when the time comes
 }
 
 function forgetful() {
@@ -98,7 +101,7 @@ export function removePin(then) {
   })
 }
 
-const buttons = { quiet: () => shut ? forgetful() : door.close(), wait: () => { forgot(); forgetful() }, ask }
+const buttons = { quiet: () => shut ? forgetful() : door.close(), wait: () => { forgot(); ask(); forgetful() }, ask }
 door.addEventListener('click', e => {
   const { key, do: act } = e.target.closest('button')?.dataset || {}
   if (act) return buttons[act]()
