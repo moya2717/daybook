@@ -24,7 +24,7 @@ export async function load() {
   await open()
   days.clear()
   for (const day of await request(db.transaction('days').objectStore('days').getAll())) days.set(day.date, { ...UNTOUCHED, ...day })
-  await sweep()
+  await sweep().catch(() => {}) // tidying up can wait for the next launch, your days can't
   navigator.storage?.persist?.()
 }
 

@@ -30,6 +30,7 @@ header .arrows { position: absolute; right: 18px; top: 16px }
 
 .page { display: grid; gap: 18px; align-content: start; padding: 0 18px 28px }
 .page .page { padding: 0 }
+#app > .page:first-child { padding-top: 28px } /* a message on its own, with no heading above it */
 
 /* The mood wall */
 .late { color: var(--soft) }
@@ -196,10 +197,14 @@ img:not([src]) { visibility: hidden }
 .grow textarea:focus { outline: none }
 .grow:focus-within { box-shadow: inset 0 -3px 0 -1px var(--red) }
 .free { margin-top: 10px }
+
+/* Waits its turn, so you only see it when the app hasn't started after six seconds. */
+.stuck { animation: 1ms 6s backwards wait }
+@keyframes wait { from { visibility: hidden } }
 ::placeholder { color: var(--soft); opacity: 1 }
 
 .next, .choices button { min-height: 52px; padding: 8px 20px; border-radius: var(--torn); font: 400 20px/1.2 var(--brush); text-align: center; cursor: pointer }
-.next { position: relative; display: grid; place-items: center; background: var(--fill); color: var(--on-fill) }
+.next { position: relative; display: grid; place-items: center; background: var(--fill); color: var(--on-fill); text-decoration: none }
 .add { background: var(--sheet); color: var(--ink) }
 .quiet { position: relative; min-height: 44px; justify-self: start; display: flex; align-items: center; color: var(--soft); text-decoration: underline; text-underline-offset: 4px; text-align: left; cursor: pointer }
 [data-act=nightly] { font: 400 22px/1.3 var(--brush) }
@@ -331,4 +336,4 @@ dialog .quiet { justify-self: center }
 [data-view=booklet] .koi { transform: translate(110vw, 80vh) }
 
 @media (min-width: 600px) { .moods { grid-template-columns: repeat(4, minmax(0, 1fr)) } }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } }
+@media (prefers-reduced-motion: reduce) { :not(.stuck) { animation: none !important; transition: none !important } }

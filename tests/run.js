@@ -314,6 +314,9 @@ check('survives a dropped connection', phone.disk.days.get('2026-12-25').free ==
 phone.full = true
 await save({ ...typing, free: 'no room' }).catch(() => {})
 check('says so when the phone is full', states.at(-1) === 'failed' && days.get('2026-12-25').free === 'no room')
+await load()
+check('a full phone still opens', days.has('2026-12-25'))
+await save({ ...typing, free: 'no room' }).catch(() => {})
 phone.full = false
 await save(start(none, '2026-12-24', 'calm'))
 check('the next save brings the failed one along', phone.disk.days.get('2026-12-25').free === 'no room' && phone.disk.days.has('2026-12-24'))
@@ -442,6 +445,24 @@ check('a phone that can’t keep a PIN says so', await setPin('1111') === false)
 const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8')
 const listed = new Function('self', `${sw.slice(0, sw.indexOf('// Each version'))}; return FILES`)({}).slice(1), folder = f => readdirSync(new URL(`../${f}`, import.meta.url)).filter(n => !n.endsWith('.txt')).map(n => `${f}/${n}`)
 check('works offline', ['js', 'art', 'css', 'fonts', 'icons'].flatMap(folder).every(f => listed.includes(f)) && listed.every(f => existsSync(new URL('../' + f, import.meta.url))))
+
+// The offline files come back whole after something else clears them
+const offline = new Map(), heard = {}, asked = []
+const cache = { keys: async () => [...offline.keys()], match: async r => offline.get(r.url), addAll: async all => all.forEach(r => { asked.push(r); offline.set(r.url, 'kept') }) }
+new Function('self', 'caches', 'location', 'Request', 'fetch', sw)({ addEventListener: (name, fn) => { heard[name] = fn } }, { open: async () => cache }, { origin: 'https://a.test' }, class { constructor(url) { this.url = url } }, async () => 'from the server')
+const opening = async mode => { const jobs = []; let page; heard.fetch({ request: { method: 'GET', url: 'https://a.test/', mode }, waitUntil: job => jobs.push(job), respondWith: r => { page = r } }); await Promise.all(jobs); return page }
+check('opens from the server when the files are gone', await opening('navigate') === 'from the server')
+check('and brings every one of them back', offline.size === listed.length + 1)
+const brought = asked.length
+await opening('navigate')
+check('but only when some are missing', asked.length === brought)
+offline.clear()
+await opening('no-cors')
+check('and only when you open the app', offline.size === 0)
+
+// Plain words and a way back in, for when the app can't start
+const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+check('never just a blank page', /<main id="app">[^]*class="page stuck"[^]*<a class="next" href=".\/">[^]*<\/main>/.test(page))
 
 // The page's own security rule refuses inline styles, so one would quietly do nothing.
 check('no inline styles', folder('js').every(f => !readFileSync(new URL('../' + f, import.meta.url), 'utf8').includes(' style=')))

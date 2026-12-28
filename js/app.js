@@ -711,7 +711,7 @@ function startOver() {
 guard(told => { if (told) toast(told); startOver() })
 
 try { await load(); openDay(today()) }
-catch { $('#app').innerHTML = '<section class="page"><h1>WarriorGarden can’t open its storage</h1><p>Private browsing can cause this. Close the app fully and open it again. Nothing has been erased.</p></section>' }
+catch { $('#app').innerHTML = '<section class="page"><h1>WarriorGarden can’t open its storage</h1><p>Private browsing can cause this. Nothing has been erased.</p><a class="next" href="./">Open it again</a></section>' }
 
 // A new version installs itself while you're using the old one. Coming back to the app looks for one too.
 const updates = await navigator.serviceWorker?.register('sw.js').catch(() => {})

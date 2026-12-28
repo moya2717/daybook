@@ -24,7 +24,9 @@
 </head>
 <body>
 <div id="night" aria-hidden="true"><i class="lantern"></i><i class="moth"></i><i class="koi"></i><i class="steam"></i><i class="snail"></i><i class="hummingbird"></i></div>
-<main id="app"></main>
+<main id="app"><!-- Plain HTML, so it can show even when nothing else loads. The app writes over it the moment it starts. -->
+  <section class="page stuck"><h1>This is taking a while</h1><p>Your entries stay on this phone, and opening the app again doesn’t touch them.</p><a class="next" href="./">Open it again</a></section>
+</main>
 <nav aria-label="Sections">
   <button data-act="show" data-view="day">Today</button>
   <button data-act="show" data-view="back">Look back</button>
