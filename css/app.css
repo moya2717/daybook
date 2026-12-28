@@ -269,7 +269,7 @@ dialog .quiet { justify-self: center }
 #toast button { min-height: 44px; padding: 0 16px; text-decoration: underline; text-underline-offset: 4px }
 
 /* The door. Nothing behind it shows, not even at the edges. */
-.shut body > :not(#lock) { visibility: hidden !important }
+.shut body > :not(#lock) { visibility: hidden !important; transition: none !important }
 .shut body > :not(#lock) * { visibility: inherit !important }
 #lock { width: 100%; max-width: none; height: 100%; max-height: none; padding: env(safe-area-inset-top) 24px calc(16px + env(safe-area-inset-bottom)); border-radius: 0; background: var(--paper) var(--texture); text-align: center; overflow: hidden auto }
 #lock[open] { align-content: center; justify-items: center; gap: 12px }
