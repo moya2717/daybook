@@ -11,6 +11,8 @@ import { carried, planWeek, review } from './ahead.js'
 import { pond, spirits } from './pond.js'
 import { climb, RULES, stand, times } from './climb.js'
 import { share } from './share.js'
+import { choosePin, guard, removePin, stayInFront } from './lock.js'
+import { isSet, stepOut } from './pin.js'
 import { awake, nextAnimal, painting, unpainted } from './brush.js'
 import { LENGTHS, quoteFor, ring, wakeBell } from './sit.js'
 import { askedOn, due, end, ENDINGS, JAR_MOODS, reply, score, seal, sealAgain } from './jar.js'
@@ -467,8 +469,11 @@ function keepSafe() {
       <label class="next">Choose a backup<input type="file" id="restore" accept=".zip,.json,application/zip,application/json"></label>
       <h2>Day or night</h2>
       <div class="choices looks">${Object.keys(look.choices).map(l => `<button data-act="dress" data-look="${l}" aria-pressed="${look.chosen === l}">${look.choices[l]}</button>`).join('')}</div>
+      <h2>Open it with a PIN</h2>
+      <p>${isSet() ? 'It’s on. The app asks' : 'If you like, the app can ask'} for 4 numbers when you open it, or when you come back after a minute. It’s a door, not a safe: it keeps out someone who picks up your phone, but not someone who knows how to dig through its storage. Your backups open without it.</p>
+      <button class="next add" data-act="pin">${isSet() ? 'Turn off the PIN' : 'Set a PIN'}</button>
       <h2>Who can read it</h2>
-      <p>Anyone holding this phone unlocked. The app has no account, no ads and no tracking, and it’s built so that it can’t send your words or pictures anywhere. It leaves out where and when a picture was taken.</p>
+      <p>Anyone holding this phone unlocked${isSet() ? ' who knows your PIN' : ''}. The app has no account, no ads and no tracking, and it’s built so that it can’t send your words or pictures anywhere. It leaves out where and when a picture was taken.</p>
       <p>Talking uses Apple’s keyboard, not this app. Depending on your iPhone’s language and settings, Apple may handle the sound on its own servers.</p>
     </section>`
 }
@@ -616,6 +621,10 @@ const actions = {
     render()
     sheet(`${JAR}<h2>${reply(how, worry.text)}</h2><p>${score(days)}</p><button class="next" data-act="close">Close the lid</button>`, 'jar')
   },
+  pin: () => {
+    const y = scrollY, done = told => { render(); scrollTo(0, y); toast(told) }
+    isSet() ? removePin(() => done('The PIN is off.')) : choosePin(kept => done(kept ? 'Done. Your journal opens with your PIN now.' : 'Couldn’t keep a PIN on this phone. Nothing changed.'))
+  },
   dress: el => { look.choose(el.dataset.look); document.querySelectorAll('[data-look]').forEach(b => b.setAttribute('aria-pressed', b === el)) },
   sit: () => sheet(`<h2>How many minutes?</h2><p>A bell rings when you begin and when you’re done. Keep the app open.</p><div class="choices">${LENGTHS.map(n => `<button data-act="begin" data-minutes="${n}" aria-label="${n} minutes">${n}</button>`).join('')}</div><button class="quiet" data-act="close">Not now</button>`, 'lengths'),
   begin: el => { actions.close(); beginSitting(Number(el.dataset.minutes)) },
@@ -639,7 +648,7 @@ function sheet(html, name = '') {
   el.className = name
   el.innerHTML = html
   fill(el)
-  if (!el.open) el.showModal()
+  if (!el.open) { el.showModal(); stayInFront() }
 }
 
 // iPhones open the share sheet only right after a tap, so what took a while to make is handed over on the next one.
@@ -691,13 +700,21 @@ document.addEventListener('visibilitychange', () => {
   ui.opened = today()
 })
 
+// Starts the page over once a new version is in, but never behind a closed door or while you're in the middle of something.
+let waiting = false
+function startOver() {
+  if (!waiting || sit || document.querySelector('.typing, .busy, dialog[open], .next:disabled')) return
+  stepOut()
+  location.reload()
+}
+
+guard(told => { if (told) toast(told); startOver() })
+
 try { await load(); openDay(today()) }
 catch { $('#app').innerHTML = '<section class="page"><h1>WarriorGarden can’t open its storage</h1><p>Private browsing can cause this. Close the app fully and open it again. Nothing has been erased.</p></section>' }
 
-// A new version installs itself while you're using the old one. Once it's in, the page starts over with it, but never
-// while you're writing, choosing something or meditating. Coming back to the app looks for one too.
+// A new version installs itself while you're using the old one. Coming back to the app looks for one too.
 const updates = await navigator.serviceWorker?.register('sw.js').catch(() => {})
-let fresh = !navigator.serviceWorker?.controller, waiting = false
-const startOver = () => { if (waiting && !sit && !document.querySelector('.typing, .busy, dialog[open], .next:disabled')) location.reload() }
+let fresh = !navigator.serviceWorker?.controller
 navigator.serviceWorker?.addEventListener('controllerchange', () => { waiting = !fresh; fresh = false; startOver() })
 document.addEventListener('visibilitychange', () => { if (document.hidden) return; startOver(); updates?.update().catch(() => {}) })

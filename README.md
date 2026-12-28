@@ -4,11 +4,13 @@ A private daily journal for your phone. It opens on one question: what mood are 
 
 - **Today** opens straight to the day. Until 4 AM it's still last night. It brings back what you wrote a year, a month or a week ago, unless that was a hard day.
 - **Look back** has four pages. **Days** shows a painting for every day and each one in a line of your own words, with all of it a tap away, and searches everything you've written, or shows only the days you starred. **Photos** hangs every picture on one wall, and puts the ones you pick on a sheet to save or print. **Numbers** shows a small climber on a mountain that grows as you write, the month's counts, your moods on days you meditated and days you didn't, and a pond where every animal you finish painting comes to live. **Story** goes a chapter a week, looks each finished week over and asks for one thing for the next, ends each with what you came back as and what the garden’s tiny religion made of it, points out what tends to go together once there are enough days to tell, and makes a booklet (a PDF) of any week, month or year, or of your starred days.
-- **Keep safe** makes a backup of every day and picture, and brings one back. It also holds the choice of day or night: match the phone, light, or dark, where the garden is lit from behind and faint spirits glow behind the pages.
+- **Keep safe** makes a backup of every day and picture, and brings one back. It also holds the choice of day or night: match the phone, light, or dark, where the garden is lit from behind and faint spirits glow behind the pages. If you like, it can ask for a PIN when you open the app, or when you come back after a minute.
 
 ## Your words stay on your phone
 
 Days and pictures are kept in the phone's own storage. Pictures are made smaller as they come in, which also leaves out where and when they were taken. There is no account, no server and no tracking, and the page tells the browser to refuse every connection to anywhere else (`Content-Security-Policy` in `index.html`). This code can be public; what you write is never part of it.
+
+The PIN is a door, not a safe. It keeps out someone who picks up your unlocked phone. The entries behind it aren't scrambled, so someone with the right tools and your unlocked phone could still read them, and in return a forgotten PIN can't cost you a word: say you forgot it, and a day later the app opens by itself with the PIN off. Every fifth wrong try costs a minute. The PIN stays out of backups, which open without it on any phone. The door is in `js/lock.js` and what it remembers in `js/pin.js`.
 
 ## Put it on an iPhone
 

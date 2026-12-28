@@ -22,6 +22,7 @@ import { ENOUGH, patterns } from '../js/patterns.js'
 import { layOut, makePDF, rows, wrap } from '../js/booklet.js'
 import { days, erase, getPhoto, keep, load, onSaving, putPhotos, save } from '../js/store.js'
 import { backupFile, changedSince, restore } from '../js/backup.js'
+import { DAY, forgot, isRight, isSet, justHere, MINUTE, opensAt, resting, setPin, stepOut, turnOff } from '../js/pin.js'
 
 let failed = 0, passed = 0
 const check = (what, ok) => { ok ? passed++ : failed++; if (!ok) console.log('FAIL ' + what) }
@@ -406,6 +407,36 @@ const shine = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
 const contrast = (a, b) => { const [hi, lo] = [shine(a), shine(b)].sort((x, y) => y - x); return (hi + .05) / (lo + .05) }
 const night = name => paint('.dark', name)
 check('words are easy to read at night', contrast(night('ink'), night('sheet')) > 10 && ['soft', 'red'].every(c => ['paper', 'sheet'].every(p => contrast(night(c), night(p)) > 6)) && contrast(night('on-fill'), night('fill')) > 6 && contrast(night('on-seal'), night('seal')) > 4.5)
+
+// The PIN
+const shelf = () => { const kept = new Map(); return { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: k => kept.delete(k), kept } }
+const own = (name, value) => Object.defineProperty(globalThis, name, { value, configurable: true, writable: true })
+own('localStorage', shelf()); own('sessionStorage', shelf())
+const noon = at(2026, 12, 28, 12).getTime()
+check('no PIN until you set one', !isSet())
+check('setting one keeps no trace of the numbers themselves', await setPin('2580') && isSet() && !localStorage.getItem('daybook-pin').includes('2580'))
+check('only the right PIN opens it', await isRight('2580', noon) && !await isRight('2581', noon) && !await isRight('', noon) && !await isRight('25800', noon))
+await isRight('2580', noon)
+for (let i = 0; i < 5; i++) await isRight('0000', noon)
+check('the fifth wrong try costs a minute, even for the right PIN', resting(noon) && !await isRight('2580', noon + MINUTE - 1) && !resting(noon + MINUTE))
+for (let i = 0; i < 4; i++) await isRight('0000', noon + MINUTE)
+check('then you get five more', !resting(noon + MINUTE) && !await isRight('0000', noon + MINUTE) && resting(noon + MINUTE + 1))
+check('a clock set back never makes the minute longer', !resting(noon) && await isRight('2580', noon) && !resting(noon))
+check('nothing opens by itself unless you say you forgot', !opensAt(noon))
+forgot(noon)
+check('a forgotten PIN opens a day later', opensAt(noon + 5) === noon + DAY && isSet())
+check('wrong tries don’t stop the wait, and the right PIN calls it off', !await isRight('0000', noon) && opensAt(noon) === noon + DAY && await isRight('2580', noon) && !opensAt(noon))
+forgot(noon)
+check('a clock set back lets you ask again', !opensAt(noon - 1))
+check('no PIN in a backup, so none comes along to a new phone', !(await (await backupFile()).text()).includes('scrambled'))
+stepOut(noon)
+check('a minute away is free, and no more', justHere(noon) && justHere(noon + MINUTE - 1) && !justHere(noon + MINUTE) && !justHere(noon - 1))
+turnOff()
+check('turning it off forgets it', !isSet() && !localStorage.kept.size)
+localStorage.setItem('daybook-pin', '{broken')
+check('a damaged PIN is no PIN, so it can’t shut you out', !isSet() && await setPin('1111') && await isRight('1111'))
+own('localStorage', { getItem: () => null, setItem() { throw new Error('Full') }, removeItem() {} })
+check('a phone that can’t keep a PIN says so', await setPin('1111') === false)
 
 // Every file the app needs is on the offline list
 const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8')
