@@ -3,9 +3,12 @@ import { addDays, addMonths, calendarDay, isEvening, longDate, monthName, parse,
 import { askAgain, between, changeMood, excerpt, gist, keepGoing, lately, newestFirst, search, starred, start } from './journal.js'
 import { backupFile, changedSince, handOver, lastBackup, restore } from './backup.js'
 import { CLOSER, felt, large, LIGHTER, MOODS, small } from './moods.js'
-import { fill, forget, takeIn } from './photos.js'
-import { NIGHTLY, PRIORITIES } from './questions.js'
+import { address, fill, forget, takeIn } from './photos.js'
+import { NIGHTLY, PRIORITIES, WEEKLY } from './questions.js'
 import { makeBooklet } from './booklet.js'
+import { makeCollage, MOST } from './collage.js'
+import { carried, planWeek, review } from './ahead.js'
+import { pond, spirits } from './pond.js'
 import { climb, RULES, stand, times } from './climb.js'
 import { share } from './share.js'
 import { awake, nextAnimal, painting, unpainted } from './brush.js'
@@ -23,12 +26,13 @@ const $ = (selector, root = document) => root.querySelector(selector)
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
 const plural = (n, one, many = one + 's') => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
 
-// Where you are: which screen, which day, the list you came from, the questions you waved off, and which page and month you're looking back on.
-const ui = { view: 'day', date: today(), opened: today(), from: null, skipped: [], picking: false, tab: 'days', month: today().slice(0, 7), chapter: -1, query: '', stars: false, book: period('month', today()) }
+// Where you are: which screen, which day, the list you came from, the questions you waved off, the pictures
+// you're picking, and which page and month you're looking back on.
+const ui = { view: 'day', date: today(), opened: today(), from: null, skipped: [], picking: false, picks: null, tab: 'days', month: today().slice(0, 7), chapter: -1, query: '', stars: false, book: period('month', today()) }
 
 function show(view, change = {}) {
   $('#sheet').close() // a question about the last page has no place on this one
-  Object.assign(ui, { view, picking: false }, change)
+  Object.assign(ui, { view, picking: false, picks: null }, change)
   forget()
   render()
   scrollTo(0, 0)
@@ -78,7 +82,7 @@ function dayPage(day) {
     <section class="page">
       <div class="cups" id="cups">${cups(day)}</div>
       <div class="pictures" id="pictures">${pictures(day)}</div>
-      ${day.asks.map((a, i) => (a.q === NIGHTLY && tooEarly(a) ? CLOSED : box(i, a.q, a.a)) + (i === lately(day) ? whatNext(a.a.trim()) : '')).join('')}
+      ${day.asks.map((a, i) => (a.q === PRIORITIES ? lastNight() : '') + (a.q === NIGHTLY && tooEarly(a) ? CLOSED : box(i, a.q, a.a)) + (i === lately(day) ? whatNext(a.a.trim()) : '')).join('')}
       ${box('free', 'Free thought', day.free)}
       <div class="check-in" id="check-in">${checkIn(day)}</div>
       <label class="next add" id="adding">Add pictures<input type="file" id="add" accept="image/*" multiple></label>
@@ -93,6 +97,12 @@ function dayPage(day) {
       ${remind()}
       <button class="quiet erase" data-act="ask-erase">Delete this entry</button>
     </section>`
+}
+
+// A faint line above today's priorities, when there's something to carry.
+function lastNight() {
+  const it = ui.date === today() && carried(days, today())
+  return it ? `<p class="carried">${it.when}: “${esc(it.text)}”</p>` : ''
 }
 
 const whatNext = answered => `<button class="next" data-act="keep-going" ${answered ? '' : 'hidden'}>Help me keep going</button>
@@ -183,6 +193,11 @@ function type(el) {
   $('[data-act=another]').hidden = more
   if (!el.value && before.length > 40) toast('That cleared the whole answer.', () => { put(name, before); render() })
 }
+function plan(el) {
+  el.parentNode.dataset.text = el.value
+  const all = chapters(days)
+  save(planWeek(all.at(ui.chapter < 0 ? opensOn(all) : ui.chapter).days, el.value))
+}
 const read = name => name === 'free' ? days.get(ui.date).free : days.get(ui.date).asks[name].a
 function put(name, text) {
   const day = days.get(ui.date)
@@ -253,12 +268,12 @@ function finishSitting(length) {
 
 // ---------- Looking back ----------
 
-// Three pages under one painting: every day, your numbers, and your story.
-const TABS = { days: ['Days', everyDay], numbers: ['Numbers', numbers], story: ['Story', story] }
+// Four pages under one painting: every day, every picture, your numbers, and your story.
+const TABS = { days: ['Days', everyDay], pictures: ['Photos', wall], numbers: ['Numbers', numbers], story: ['Story', story] }
 
 function lookBack() {
   return `<header><h1>Look back</h1><p>${plural(days.size, 'day')} written</p></header>${garden('back')}
-    <section class="page"><div class="choices">${Object.keys(TABS).map(t => `<button data-act="tab" data-tab="${t}" aria-pressed="${ui.tab === t}">${TABS[t][0]}</button>`).join('')}</div>
+    <section class="page"><div class="choices books">${Object.keys(TABS).map(t => `<button data-act="tab" data-tab="${t}" aria-pressed="${ui.tab === t}">${TABS[t][0]}</button>`).join('')}</div>
       ${TABS[ui.tab][1]()}</section>`
 }
 
@@ -290,6 +305,25 @@ function month() {
     ${written().map(d => entry(d)).join('') || '<p>Nothing written this month. Tap any day to fill it in.</p>'}`
 }
 
+// ---------- Your pictures ----------
+
+// Every picture on one wall, newest first. A tap opens its day, or while you're making a collage, picks it.
+function wall() {
+  const list = newestFirst(days).filter(day => day.photos.length), months = [...new Set(list.map(day => day.date.slice(0, 7)))]
+  if (!list.length) return '<p>No pictures yet. Add one to any day and it hangs here.</p>'
+  const hung = month => list.filter(day => day.date.startsWith(month)).flatMap(day => day.photos.map(p => `<button data-act="${ui.picks ? 'pick' : 'day'}" data-date="${day.date}" data-id="${p.id}" aria-label="Picture from ${shortDate(day.date)}"><img data-photo="${p.id}" data-size="small" alt=""><i class="stamp"></i></button>`)).join('')
+  return `<div class="month"><p>${plural(list.reduce((n, day) => n + day.photos.length, 0), 'picture')}</p><button class="quiet" data-act="picking">${ui.picks ? 'Never mind' : 'Make a collage'}</button></div>
+    ${months.map(month => `<h2>${monthName(month)}</h2><div class="wall">${hung(month)}</div>`).join('')}
+    ${ui.picks ? '<button class="next picked" data-act="collage" disabled></button>' : ''}`
+}
+
+const invite = () => ui.picks.length < 2 ? `Pick 2 to ${MOST} pictures` : `Make it with these ${ui.picks.length}`
+function showPicks() {
+  document.querySelectorAll('.wall button').forEach(b => { const n = ui.picks.indexOf(b.dataset.id) + 1; b.setAttribute('aria-pressed', n > 0); $('.stamp', b).textContent = n || '' })
+  $('.picked').textContent = invite()
+  $('.picked').disabled = ui.picks.length < 2
+}
+
 // ---------- Your numbers ----------
 
 function numbers() {
@@ -297,7 +331,7 @@ function numbers() {
   const list = written()
   return `${mountain()}${monthBar()}
     ${list.length ? `<div class="figures">${figures(list)}</div><h2>Your moods</h2>${tallied(often(list))}${cameBack(list)}` : '<p>Nothing written this month.</p>'}
-    ${mind()}${jarScore()}`
+    ${mind()}${gathering()}${jarScore()}`
 }
 
 // A painting, a number and what it counts. Nothing shows when there's nothing to count.
@@ -317,6 +351,11 @@ function figures(list) {
 function cameBack(list) {
   const words = closest(list).filter(c => c.n > 1).slice(0, 5)
   return words.length ? `<p class="late">Words you came back to: ${esc(words.map(c => `${c.word.toLowerCase()} ${c.n}`).join(', '))}.</p>` : ''
+}
+
+function gathering() {
+  const all = spirits([...days.values()])
+  return all.length ? `<h2>The spirit garden</h2>${pond(all)}<p class="late">${all.length === 1 ? 'One spirit lives' : `${all.length} spirits live`} here. Meditate to the end and another moves in.</p>` : ''
 }
 
 const jarScore = () => { const text = score(days); return text && `<h2>The worry jar</h2><div class="sat">${JAR}<p>${text}</p></div>` }
@@ -343,16 +382,26 @@ function square(date) {
 // ---------- Your story ----------
 
 function story() {
-  const all = chapters(days), c = all.at(ui.chapter), at = all.length && c.number - 1
+  const all = chapters(days), c = all.at(ui.chapter < 0 ? opensOn(all) : ui.chapter), at = all.length && c.number - 1
   if (!c) return '<p>Write your first day and your story starts here.</p>'
   return `<div class="month"><p>Chapter ${c.number} of ${all.length}<br>${c.dates}</p><div class="arrows"><button data-act="read" data-to="${at - 1}" aria-label="The chapter before" ${at ? '' : 'disabled'}>${arrow('M15 5 L8 12 L15 19')}</button>
       <button data-act="read" data-to="${at + 1}" aria-label="The next chapter" ${at < all.length - 1 ? '' : 'disabled'}>${arrow('M9 5 L16 12 L9 19')}</button></div></div>
     <article class="chapter">${large(c.mood)}<h2>${c.name}</h2>
       ${c.days.map(d => entry(d, { name: weekday(d.date) })).join('')}
       ${c.count ? `<p>${c.count}.</p>` : ''}${c.told ? `<p>${c.told}</p>` : ''}${ending(c)}${verse(scripture(all, today()).get(c.from))}</article>
+    ${sunday(review(all, c, today()))}
     ${together()}
     <button class="next add" data-act="show" data-view="booklet">Make a booklet</button>`
 }
+
+// The story opens on the latest chapter, and on a Sunday on the week that just ended.
+const opensOn = all => parse(today()).getDay() ? -1 : all.findLastIndex(c => c.to < today())
+
+// The week, looked over. It's folded away, except while it waits for next week's one thing.
+const sunday = week => week ? `<details class="review" ${week.asking && !week.plan ? 'open' : ''}><summary>Sunday review</summary>
+    ${week.picked ? `<p>Your one thing was: “${esc(week.picked)}”</p>` : ''}
+    ${week.told.map(d => `<div><b>${weekday(d.date)}</b>${d.set.length ? `<ul>${d.set.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}${d.night ? `<p>${esc(d.night)}</p>` : ''}</div>`).join('')}
+    ${week.asking ? box('week', WEEKLY, week.plan) : week.plan ? `<p>For the next week: “${esc(week.plan)}”</p>` : ''}</details>` : ''
 
 // How a finished week ends: with what you came back as.
 function ending(chapter) {
@@ -451,7 +500,7 @@ const actions = {
     show(view)
     scrollTo(0, y)
   },
-  tab: el => { Object.assign(ui, { tab: el.dataset.tab, chapter: -1, query: '', stars: false }); render(); $(`[data-tab=${ui.tab}]`).focus({ preventScroll: true }) },
+  tab: el => { Object.assign(ui, { tab: el.dataset.tab, picks: null, chapter: -1, query: '', stars: false }); render(); $(`[data-tab=${ui.tab}]`).focus({ preventScroll: true }) },
   star: el => { const day = days.get(ui.date); save({ ...day, starred: !day.starred }); el.setAttribute('aria-pressed', !day.starred) },
   stars: el => { ui.stars = !ui.stars; el.setAttribute('aria-pressed', ui.stars); $('#found').innerHTML = results(); fill($('#found')) },
   month: el => { ui.month = addMonths(ui.month, Number(el.dataset.by)); render() },
@@ -501,6 +550,21 @@ const actions = {
     actions.close()
     render()
     toast('Picture removed.', () => { save({ ...days.get(day.date), photos: day.photos }); openDay(day.date) })
+  },
+  picking: () => { ui.picks = ui.picks ? null : []; const y = scrollY; render(); scrollTo(0, y); if (ui.picks) showPicks() },
+  pick: ({ dataset: { id } }) => {
+    if (ui.picks.length === MOST && !ui.picks.includes(id)) return toast(`${MOST} pictures fill a sheet. Tap one to take it off.`)
+    ui.picks = ui.picks.includes(id) ? ui.picks.filter(p => p !== id) : [...ui.picks, id]
+    showPicks()
+  },
+  collage: async el => {
+    const all = [...days.values()].flatMap(day => day.photos.map(p => ({ ...p, date: day.date }))), picked = ui.picks.map(id => all.find(p => p.id === id)), months = picked.map(p => p.date.slice(0, 7)).sort()
+    const [first, last] = [months[0], months.at(-1)].map(monthName)
+    el.disabled = true
+    el.textContent = 'Hanging your pictures…'
+    try { ready('Your collage is ready', 'It prints sharp up to 8 by 10 inches.', await makeCollage(picked, first === last ? first : `${first} to ${last}`)) }
+    catch { toast('Couldn’t make that collage. Try fewer pictures.') }
+    if (ui.picks) showPicks()
   },
   read: el => { ui.chapter = Number(el.dataset.to); render() },
   kind: el => { ui.book = bookOf(el.dataset.kind, ui.book.to < today() ? ui.book.to : today()); render() },
@@ -581,7 +645,7 @@ function sheet(html, name = '') {
 // iPhones open the share sheet only right after a tap, so what took a while to make is handed over on the next one.
 function ready(title, note, file, at) {
   ui.ready = { file, at }
-  sheet(`<h2>${title}</h2><p>${esc(note)}</p><p>${file.size > 1e6 ? `${(file.size / 1e6).toFixed(1)} MB` : 'Under 1 MB'}</p><button class="next" data-act="hand-over">${at ? 'Save it' : 'Save or print'}</button><button class="quiet" data-act="close">Not now</button>`)
+  sheet(`<h2>${title}</h2>${file.type === 'image/jpeg' ? `<img class="proof" src="${address(file, file)}" alt="">` : ''}<p>${esc(note)}</p><p>${file.size > 1e6 ? `${(file.size / 1e6).toFixed(1)} MB` : 'Under 1 MB'}</p><button class="next" data-act="hand-over">${at ? 'Save it' : 'Save or print'}</button><button class="quiet" data-act="close">Not now</button>`)
 }
 
 // The back gesture or the Escape key ends a sitting the same way the button does.
@@ -599,7 +663,8 @@ actions.undo = () => { $('#toast').classList.remove('on'); undo?.(); undo = null
 
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el) actions[el.dataset.act](el) })
 document.addEventListener('input', e => {
-  if (e.target.dataset.box) type(e.target)
+  if (e.target.dataset.box === 'week') plan(e.target)
+  else if (e.target.dataset.box) type(e.target)
   else if (e.target.id === 'worry') e.target.parentNode.dataset.text = e.target.value
   else if (e.target.id === 'search') { ui.query = e.target.value; $('#found').innerHTML = results(); fill($('#found')) }
 })

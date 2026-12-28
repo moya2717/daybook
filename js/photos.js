@@ -30,16 +30,16 @@ export const openLarge = async id => open((await getPhoto(id)).large)
 
 const shown = new Map() // address by picture and size, until you move to another page
 export function forget() { shown.forEach(url => URL.revokeObjectURL(url)); shown.clear() }
-
-// Fills in every <img data-photo> on the page.
-export function fill(root) {
-  root.querySelectorAll('img[data-photo]').forEach(async img => {
-    const { photo: id, size } = img.dataset, key = id + size
-    if (!shown.has(key)) {
-      const photo = await getPhoto(id).catch(() => null)
-      if (!photo) return
-      if (!shown.has(key)) shown.set(key, URL.createObjectURL(photo[size]))
-    }
-    img.src = shown.get(key)
-  })
+export function address(key, blob) {
+  if (!shown.has(key)) shown.set(key, URL.createObjectURL(blob))
+  return shown.get(key)
 }
+
+async function show(img) {
+  const { photo: id, size } = img.dataset, key = id + size, photo = shown.has(key) || await getPhoto(id).catch(() => null)
+  if (photo) img.src = address(key, photo[size])
+}
+
+// Fills in every <img data-photo> on the page, each when it's nearly in sight, so a wall of them opens at once.
+const near = globalThis.IntersectionObserver && new IntersectionObserver(seen => seen.filter(s => s.isIntersecting).forEach(({ target }) => { near.unobserve(target); show(target) }), { rootMargin: '600px' })
+export const fill = root => root.querySelectorAll('img[data-photo]').forEach(img => near.observe(img))

@@ -2,12 +2,15 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { newPhone } from './phone.js'
 import { addDays, addMonths, isEvening, period, today } from '../js/dates.js'
-import { ABOUT_YOU, FOR_MOOD, EVERY_DAY, freshest, GRATITUDE, KEEP_GOING, NIGHTLY, PRIORITIES, promptsFor } from '../js/questions.js'
+import { ABOUT_YOU, FOR_MOOD, freshest, GRATITUDE, KEEP_GOING, NIGHTLY, PRIORITIES, promptsFor, WEEKLY } from '../js/questions.js'
 import { askAgain, between, changeMood, excerpt, gist, keepGoing, lately, merge, search, starred, start, written } from '../js/journal.js'
 import { CLOSER, felt as feltAs, LIGHTER, MOODS } from '../js/moods.js'
 import { saying, tally, total } from '../js/tea.js'
 import { QUOTES, quoteFor, seated } from '../js/sit.js'
 import { ANIMALS, awake, nextAnimal, painting, unpainted } from '../js/brush.js'
+import { carried, lookingAhead, planWeek, review } from '../js/ahead.js'
+import { arrange, layOut as sheetFor } from '../js/collage.js'
+import { outside, spirits } from '../js/pond.js'
 import { climb, stand } from '../js/climb.js'
 import { backThen, chapters, closest, heavy, lastTime, sitting } from '../js/story.js'
 import { blank, HABITS, inHours, noToTheRest, tapHabit, tapHour } from '../js/habits.js'
@@ -87,12 +90,42 @@ check('the same mood keeps its word and prompt, a new one lets the word go', cha
 
 check('every mood has a visitor for its week, and an old Grateful under Happy still reads', Object.keys(MOODS).every(m => /^The Week of the \w/.test(chapters(new Map([['2026-12-25', start(none, '2026-12-25', m)]]))[0].name)) && feltAs(near) === 'Grateful')
 
+// Plans, and how they come back
+check('it carries what comes after “tomorrow”, or all of it', lookingAhead('The lightbulbs. Tomorrow the list comes with me. And a pen.') === 'Tomorrow the list comes with me. And a pen.' && lookingAhead('I’ll pack a lunch.\nThe gym.') === 'I’ll pack a lunch. The gym.' && lookingAhead('The gym, again.') === 'The gym, again.' && lookingAhead('') === '' && lookingAhead('Falté. Mañana voy.') === 'Mañana voy.')
+const nightOf = (date, mood, missed, set = '', plan = '') => { const d = answer(answer(start(none, date, mood), 3, missed), 1, set); return plan ? planWeek([d], plan) : d }
+const mornings = (...list) => new Map(list.map(d => [d.date, d]))
+const monday = nightOf('2026-12-28', 'okay', ''), sundayNight = nightOf('2026-12-27', 'calm', 'The gym. Tomorrow I go early.')
+check('last night’s words open the morning', carried(mornings(sundayNight, monday), monday.date).text === 'Tomorrow I go early.' && carried(mornings(sundayNight, monday), monday.date).when === 'Last night')
+check('nothing written, nothing carried', !carried(mornings(monday), monday.date) && !carried(mornings({ ...sundayNight, date: '2026-12-26' }, monday), monday.date))
+check('heavy days carry nothing, and are handed nothing', !carried(mornings({ ...sundayNight, mood: 'down' }, monday), monday.date) && !carried(mornings(sundayNight, { ...monday, mood: 'heartbroken' }), monday.date) && !carried(mornings(answer(sundayNight, 0, 'We buried him today'), monday), monday.date))
+const saturday = nightOf('2026-12-26', 'happy', 'The door.', 'Fix the door\n\n Call home ', 'Sleep more'), earlier = nightOf('2026-12-16', 'okay', '', 'Walk', 'Cook twice')
+check('without last night, it’s the week’s one thing', carried(mornings(saturday, monday), monday.date).text === 'Sleep more' && carried(mornings(saturday, monday), monday.date).when === 'For this week')
+const weeks = chapters(mornings(earlier, saturday, sundayNight)), looked = review(weeks, weeks[1], '2026-12-27')
+check('a finished week is looked over', JSON.stringify(looked) === JSON.stringify({ told: [{ date: '2026-12-26', set: ['Fix the door', 'Call home'], night: 'The door.' }], picked: 'Cook twice', plan: 'Sleep more', asking: true }))
+check('it stops asking when the next week ends, and never looks at a week still going', !review(weeks, weeks[1], '2027-01-03').asking && review(weeks, weeks[1], '2027-01-02').asking && !review(weeks, weeks[2], '2026-12-28'))
+check('a hard week isn’t reviewed, nor one with nothing planned', (hard => !review(hard, hard[0], '2026-12-28'))(chapters(mornings({ ...saturday, mood: 'heartbroken' }))) && (old => !review(old, old[0], '2026-12-28'))(chapters(mornings(answer(start(none, '2026-12-22', 'happy'), 0, 'Soup')))))
+const planned = planWeek([sundayNight, monday], 'Rest'), replanned = planWeek([sundayNight, planned], 'Rest more')
+check('the plan lives with the week’s last day, once, and can be cleared', planned.date === monday.date && planned.asks.at(-1).q === WEEKLY && replanned.asks.filter(a => a.q === WEEKLY).length === 1 && replanned.asks.at(-1).a === 'Rest more' && planWeek([replanned], ' ').asks.length === 4 && lately(planned) === 2)
+check('and stays out of the day’s line', gist(answer(planned, 0, 'Soup')) === 'Soup')
+
+// The collage
+const shapes = [[4, 3], [3, 4], [1, 1], [16, 9], [3, 4], [4, 3], [2, 3], [1, 1], [4, 3], [3, 2], [9, 16], [4, 3]].map(([w, h], i) => ({ id: i, w: w * 100, h: h * 100 }))
+const sheets = shapes.slice(1).map((_, i) => ({ n: i + 2, ...arrange(shapes.slice(0, i + 2), 2180, 2610, 26) }))
+check('a collage hangs every picture once, inside the sheet, filling it', sheets.every(({ n, places }) => places.length === n && new Set(places.map(p => p.id)).size === n && places.every(p => p.x >= 0 && p.y >= 0 && p.x + p.w < 2180.5 && p.y + p.h < 2610.5) && Math.max(...places.map(p => p.y + p.h)) > 2609.5))
+check('none on top of another', sheets.every(({ places }) => places.every((a, i) => places.slice(i + 1).every(b => a.x + a.w <= b.x + .5 || b.x + b.w <= a.x + .5 || a.y + a.h <= b.y + .5 || b.y + b.h <= a.y + .5))))
+check('wide pictures get a sheet lying down', sheetFor([shapes[3]]).w > sheetFor([shapes[3]]).h && sheetFor([shapes[1]]).h > sheetFor([shapes[1]]).w)
+
+// The spirit garden
+const sitter = (...list) => [{ sits: list.map((spirit, i) => ({ at: i + 1, spirit })) }]
+check('only finished animals move in, the newest first', spirits(sitter('koi', undefined, 'moth')).join() === 'moth,koi' && !spirits(sitter(undefined)).length)
+check('each keeps to its own part of the pond, and the rest sleep', outside(Array(9).fill('koi')).length === 3 && new Set(outside(ANIMALS).map(o => `${o.x} ${o.y}`)).size === ANIMALS.length && outside(ANIMALS).length === ANIMALS.length)
+
 // Finding
 const some = new Map([['2026-12-25', { ...answer(day, 0, 'Café con Mamá, then a long run'), free: '' }], ['2026-11-25', { ...start(none, '2026-11-25', 'calm'), free: 'A quiet month' }], ['2026-12-18', { ...start(none, '2026-12-18', 'tired'), free: 'Week' }]])
 check('finds words in any order, without accents', search(some, 'run mama').length === 1)
 check('finds nothing that is not there', !search(some, 'zebra').length && !search(some, '  ').length)
 check('unanswered questions are not found', !search(some, some.get('2026-12-18').asks[2].q).length)
-check('nor do the others it asks every day', EVERY_DAY.every((_, i) => !search(new Map([[day.date, answer(day, i === 2 ? 3 : i, 'Soup')]]), 'today').length))
+check('nor do the others it asks every day', [0, 1, 3].every(i => !search(new Map([[day.date, answer(day, i, 'Soup')]]), 'today').length))
 check('the question every day opens with doesn’t match them all', !search(new Map([[day.date, answer(day, 0, 'Soup')]]), 'grateful').length && search(new Map([[day.date, answer(day, 0, 'Soup')]]), 'soup').length === 1)
 check('shows the part that matched', excerpt({ ...day, free: 'x '.repeat(200) + 'needle here' }, 'needle').includes('needle'))
 
@@ -338,6 +371,7 @@ check('nothing runs off a page', items.filter(i => i.y).every(i => i.y + (i.h ||
 check('every word is in the booklet', items.filter(i => i.kind === 'text').flatMap(i => i.text.split(' ')).filter(w => w === 'word').length === many.reduce((n, d) => n + d.asks[0].a.trim().split(' ').length, 0))
 check('every picture is in the booklet', items.filter(i => i.kind === 'photo').length === many.reduce((n, d) => n + d.photos.length, 0))
 check('no page is blank', pages.every(p => p.length))
+check('next week’s plan stays out of booklets', !JSON.stringify(layOut([answer(planned, 0, 'Soup')], 'T', () => 5)).includes('Rest') && JSON.stringify(layOut([answer(planned, 0, 'Soup')], 'T', () => 5)).includes('Soup'))
 check('two pictures share a height and fill the row', rows([{ id: 1, w: 4, h: 3 }, { id: 2, w: 3, h: 4 }], 300).every(r => r.photos[0].h === r.photos[1].h && Math.abs(r.photos[1].x + r.photos[1].w - 300) < .01))
 check('long words are cut, blank lines kept', wrap('a\n\n' + 'x'.repeat(100), 100, measure).length > 4)
 check('a booklet takes only its own days, oldest first', between(new Map([['2026-12-31', { date: '2026-12-31' }], ['2027-01-01', { date: '2027-01-01' }], ['2026-12-01', { date: '2026-12-01' }]]), dec).map(d => d.date).join() === '2026-12-01,2026-12-31')

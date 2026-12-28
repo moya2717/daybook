@@ -1,5 +1,5 @@
 // What the app knows about your days: starting one, reading one, finding one, and bringing two copies together.
-import { EVERY_DAY, freshest, GRATITUDE, KEEP_GOING, nextPrompt, NIGHTLY, PRIORITIES } from './questions.js'
+import { freshest, GRATITUDE, KEEP_GOING, nextPrompt, NIGHTLY, PRIORITIES, REGULARS, WEEKLY } from './questions.js'
 import { blank } from './habits.js'
 import { most, tally } from './tea.js'
 
@@ -11,8 +11,8 @@ export const UNTOUCHED = { closer: '', photos: [], drinks: {}, sits: [], sleep: 
 export const start = (days, date, mood) => ({ date, mood, asks: [GRATITUDE, PRIORITIES, nextPrompt(mood, asked(days)), NIGHTLY].map(q => ({ q, a: '' })), free: '', ...UNTOUCHED })
 
 // Where the day's own questions have got to, among the ones every day asks. Days from older versions have fewer of those, or none.
-export const lately = day => day.asks.findLastIndex(a => !EVERY_DAY.includes(a.q))
-const onItsOwn = day => day.asks.filter(a => !EVERY_DAY.includes(a.q)).length === 1
+export const lately = day => day.asks.findLastIndex(a => !REGULARS.includes(a.q))
+const onItsOwn = day => day.asks.filter(a => !REGULARS.includes(a.q)).length === 1
 const swap = (day, q) => day.asks[lately(day)].a.trim() ? day : { ...day, asks: day.asks.map((a, i) => i === lately(day) ? { q, a: '' } : a) }
 
 // Swaps the last question for another, unless you've already answered it.
@@ -41,17 +41,19 @@ const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/[’‘]/g
 export function search(days, query) {
   const words = plain(query).split(/\s+/).filter(Boolean)
   return words.length ? newestFirst(days).filter(day => {
-    const text = plain([...day.asks.filter(a => a.a.trim()).flatMap(a => EVERY_DAY.includes(a.q) ? a.a : [a.q, a.a]), day.free].join('\n'))
+    const text = plain([...day.asks.filter(a => a.a.trim()).flatMap(a => REGULARS.includes(a.q) ? a.a : [a.q, a.a]), day.free].join('\n'))
     return words.every(w => text.includes(w))
   }) : []
 }
 
-// A day in one line, in your own words: the fullest sentence that fits. Plans, for today or tomorrow, only stand in for a day with nothing else.
+export const sentences = text => text.match(/[^\n]+?(?:[.!?…]+["”’)]*(?=\s|$)|$)/gm)?.map(s => s.trim()).filter(Boolean) || []
+export const clip = (text, length) => text.length > length ? text.slice(0, length).replace(/\s+\S*$/, '') + '…' : text
+
+// A day in one line, in your own words: the fullest sentence that fits. Plans only stand in for a day with nothing else.
 export function gist(day, length = 75) {
-  const told = written({ ...day, asks: day.asks.filter(a => ![PRIORITIES, NIGHTLY].includes(a.q)) })
-  const sentences = (told.length ? told : written(day)).join('\n').match(/[^\n]+?(?:[.!?…]+["”’)]*(?=\s|$)|$)/gm)?.map(s => s.trim()) || []
-  const [best] = sentences.filter(s => s.length <= length).sort((a, b) => b.length - a.length)
-  return best || (sentences[0] ? sentences[0].slice(0, length).replace(/\s+\S*$/, '') + '…' : '')
+  const told = written({ ...day, asks: day.asks.filter(a => ![PRIORITIES, NIGHTLY, WEEKLY].includes(a.q)) })
+  const all = sentences((told.length ? told : written(day)).join('\n'))
+  return all.filter(s => s.length <= length).sort((a, b) => b.length - a.length)[0] || clip(all[0] || '', length)
 }
 
 // The part of a day that matched a search, or how it begins.

@@ -6,7 +6,10 @@ import { LIGHTER } from './moods.js'
 export const GRATITUDE = 'What are you grateful for today?'
 export const PRIORITIES = 'What are your top 3 priorities today?'
 export const NIGHTLY = 'What did you miss today, and what will you do better tomorrow?'
-export const EVERY_DAY = [GRATITUDE, PRIORITIES, NIGHTLY]
+
+// And this one is for the end of a week.
+export const WEEKLY = 'What’s one thing for next week?'
+export const REGULARS = [GRATITUDE, PRIORITIES, NIGHTLY, WEEKLY]
 
 export const FOR_MOOD = {
   fired: ['What’s pulling you forward?', 'What could you start before you feel ready?', 'What lit the fire?', 'What are you going after, and what’s the first small move?', 'What did you do lately that you’d quietly brag about?', 'Who gets you going?', 'Where would you like this energy to go?', 'What would you try this week if you knew you couldn’t lose?', 'What used to scare you that doesn’t anymore?', 'What does winning look like right now?'],
