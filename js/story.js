@@ -56,7 +56,7 @@ export function sitting(days) {
 // Every week with something in it is a chapter, named for whoever visited most. Ties go to the latest visitor.
 const VISITORS = {
   fired: 'the Nine-Tailed Fox', happy: 'the Laughing Lion', calm: 'the Crane', okay: 'the Mountain Toad', tired: 'the Sleeping Cat',
-  stressed: 'the Bristling Porcupine', anxious: 'the Worried Raccoon', down: 'the Crow', heartbroken: 'the Broken Heart', angry: 'the Red Tiger',
+  stressed: 'the One-Eyed Umbrella', anxious: 'the Worried Raccoon', down: 'the Crow', heartbroken: 'the Broken Heart', angry: 'the Red Tiger',
   grateful: 'the Bowing Turtle', confused: 'the Tilted Owl',
 }
 export function chapters(days) {

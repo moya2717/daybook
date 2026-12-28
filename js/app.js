@@ -1,6 +1,6 @@
 import { days, erase, keep, load, onSaving, putPhotos, save } from './store.js'
 import { addDays, addMonths, calendarDay, isEvening, longDate, monthName, parse, period, shortDate, today, weekday } from './dates.js'
-import { askAgain, between, changeMood, excerpt, gist, keepGoing, lately, newestFirst, search, starred, start } from './journal.js'
+import { answer, askAgain, between, changeMood, excerpt, gist, hangAgain, keepGoing, lately, newestFirst, putBack, search, starred, start, wordsIn } from './journal.js'
 import { backupFile, changedSince, handOver, lastBackup, restore } from './backup.js'
 import { CLOSER, felt, large, LIGHTER, MOODS, small } from './moods.js'
 import { address, fill, forget, takeIn } from './photos.js'
@@ -43,6 +43,12 @@ function show(view, change = {}) {
 }
 
 const openDay = date => show('day', { date, skipped: [] })
+
+// Undo may come from another day or page by now. It goes back to its own, and stays put if that's where you are.
+function undone(day) {
+  save(day)
+  ui.view === 'day' && ui.date === day.date ? render() : openDay(day.date)
+}
 
 function render() {
   const day = days.get(ui.date)
@@ -187,23 +193,17 @@ const entry = (day, { query, name = shortDate(day.date) } = {}) => `<button clas
   <span><b>${name}, ${esc(felt(day).toLowerCase())}${day.starred ? STAR : ''}</b>${esc(query ? excerpt(day, query) : gist(day))}<small>${kept(day)}</small></span>${day.photos.length ? `<img data-photo="${day.photos[0].id}" data-size="small" alt="">` : ''}</button>`
 
 function type(el) {
-  const name = el.dataset.box, before = read(name)
+  const box = el.dataset.box, was = days.get(ui.date), day = answer(was, box, el.value), more = Boolean(day.asks[lately(day)].a.trim())
   el.parentNode.dataset.text = el.value
-  put(name, el.value)
-  const day = days.get(ui.date), more = Boolean(day.asks[lately(day)].a.trim())
+  save(day)
   $('[data-act=keep-going]').hidden = !more
   $('[data-act=another]').hidden = more
-  if (!el.value && before.length > 40) toast('That cleared the whole answer.', () => { put(name, before); render() })
+  if (!el.value && wordsIn(was, box).length > 40) toast('That cleared the whole answer.', () => undone(putBack(days.get(day.date), was, box)))
 }
 function plan(el) {
   el.parentNode.dataset.text = el.value
   const all = chapters(days)
   save(planWeek(all.at(ui.chapter < 0 ? opensOn(all) : ui.chapter).days, el.value))
-}
-const read = name => name === 'free' ? days.get(ui.date).free : days.get(ui.date).asks[name].a
-function put(name, text) {
-  const day = days.get(ui.date)
-  save(name === 'free' ? { ...day, free: text } : { ...day, asks: day.asks.map((a, i) => i === Number(name) ? { ...a, a: text } : a) })
 }
 
 async function addPictures(input) {
@@ -550,11 +550,11 @@ const actions = {
     sheet(`<img data-photo="${photo.id}" data-size="large" alt=""><div class="sheet-row"><button data-act="remove" data-id="${photo.id}">Remove</button><button data-act="close" autofocus>Close</button></div>`, 'viewer')
   },
   remove: el => {
-    const day = days.get(ui.date)
-    save({ ...day, photos: day.photos.filter(p => p.id !== el.dataset.id) })
+    const day = days.get(ui.date), at = day.photos.findIndex(p => p.id === el.dataset.id)
+    save({ ...day, photos: day.photos.filter((_, i) => i !== at) })
     actions.close()
     render()
-    toast('Picture removed.', () => { save({ ...days.get(day.date), photos: day.photos }); openDay(day.date) })
+    toast('Picture removed.', () => undone(hangAgain(days.get(day.date), day.photos[at], at)))
   },
   picking: () => { ui.picks = ui.picks ? null : []; const y = scrollY; render(); scrollTo(0, y); if (ui.picks) showPicks() },
   pick: ({ dataset: { id } }) => {
@@ -607,7 +607,7 @@ const actions = {
     save(seal(day, text))
     actions.close()
     render()
-    toast('Sealed. It’s the jar’s problem now.', () => { save({ ...days.get(day.date), worries: day.worries }); openDay(day.date) })
+    toast('Sealed. It’s the jar’s problem now.', () => undone({ ...days.get(day.date), worries: day.worries }))
   },
   'open-worry': ({ dataset: { date, at } }) => {
     const { text } = worryOf(date, at)

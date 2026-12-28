@@ -26,10 +26,20 @@ export function changeMood(days, day, mood) {
   const others = new Map([...days].filter(([date]) => date !== day.date))
   return onItsOwn(day) && mood !== day.mood ? swap(now, nextPrompt(mood, asked(others))) : now
 }
-export const keepGoing = (days, day) => {
-  const next = lately(day) + 1
-  return { ...day, asks: [...day.asks.slice(0, next), { q: freshest(KEEP_GOING, asked(days)), a: '' }, ...day.asks.slice(next)] }
+export const keepGoing = (days, day) => ({ ...day, asks: insert(day.asks, lately(day) + 1, { q: freshest(KEEP_GOING, asked(days)), a: '' }) })
+
+// A box on the page is one of the day's questions, by its number, or 'free'.
+export const wordsIn = (day, box) => box === 'free' ? day.free : day.asks[box].a
+export const answer = (day, box, text) => box === 'free' ? { ...day, free: text } : { ...day, asks: day.asks.map((ask, i) => i === Number(box) ? { ...ask, a: text } : ask) }
+
+// For Undo: the day may have moved on, so an answer finds its own question again, or brings it along, and never lands on another's.
+export function putBack(day, was, box) {
+  if (box === 'free') return answer(day, box, was.free)
+  const lost = was.asks[box], at = day.asks.findIndex(ask => ask.q === lost.q)
+  return at < 0 ? { ...day, asks: insert(day.asks, box, lost) } : answer(day, at, lost.a)
 }
+export const hangAgain = (day, photo, at) => ({ ...day, photos: insert(day.photos, at, photo) })
+const insert = (list, at, one) => [...list.slice(0, at), one, ...list.slice(at)]
 
 export const written = day => [...day.asks.map(a => a.a), day.free].filter(t => t.trim())
 export const newestFirst = days => [...days.values()].sort((a, b) => b.date.localeCompare(a.date))

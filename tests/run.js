@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { newPhone } from './phone.js'
 import { addDays, addMonths, isEvening, period, today } from '../js/dates.js'
 import { ABOUT_YOU, FOR_MOOD, freshest, GRATITUDE, KEEP_GOING, NIGHTLY, PRIORITIES, promptsFor, WEEKLY } from '../js/questions.js'
-import { askAgain, between, changeMood, excerpt, gist, keepGoing, lately, merge, search, starred, start, written } from '../js/journal.js'
+import { answer, askAgain, between, changeMood, excerpt, gist, hangAgain, keepGoing, lately, merge, putBack, search, starred, start, wordsIn, written } from '../js/journal.js'
 import { CLOSER, felt as feltAs, LIGHTER, MOODS } from '../js/moods.js'
 import { saying, tally, total } from '../js/tea.js'
 import { QUOTES, quoteFor, seated } from '../js/sit.js'
@@ -27,7 +27,6 @@ import { DAY, forgot, isRight, isSet, justHere, MINUTE, opensAt, resting, setPin
 let failed = 0, passed = 0
 const check = (what, ok) => { ok ? passed++ : failed++; if (!ok) console.log('FAIL ' + what) }
 const at = (y, m, d, h, min = 0) => new Date(y, m - 1, d, h, min)
-const answer = (day, i, a) => ({ ...day, asks: day.asks.map((x, n) => n === i ? { ...x, a } : x) })
 
 // Dates
 check('11 PM is today', today(at(2026, 12, 25, 23)) === '2026-12-25')
@@ -73,6 +72,13 @@ const deepDays = new Map()
 for (let i = 0; i < 12; i++) { deepDays.set(day.date, deep); deep = keepGoing(deepDays, deep); deep = answer(deep, lately(deep), 'more') }
 check('keeps going without repeating itself', new Set(deep.asks.map(a => a.q)).size === 16 && deep.asks[2].a === 'Soup')
 check('and what you missed stays last', deep.asks.at(-1).q === NIGHTLY && deep.asks.at(-1).a === 'The bus' && lately(deep) === 14)
+const cleared = answer(answer(day, 2, 'Soup'), 'free', 'Rain'), empty = answer(answer(cleared, 2, ''), 'free', '')
+check('Undo brings back one box and leaves the rest', wordsIn(putBack(answer(empty, 0, 'Tea'), cleared, 2), 2) === 'Soup' && putBack(answer(empty, 0, 'Tea'), cleared, 2).asks[0].a === 'Tea' && wordsIn(putBack(empty, cleared, 'free'), 'free') === 'Rain')
+const wasNight = answer(answer(day, 2, 'Soup'), 3, 'The bus'), further = keepGoing(none, answer(wasNight, 3, ''))
+check('Undo finds its question after others came in between', putBack(further, wasNight, 3).asks.map(a => a.a).join() === ',,Soup,,The bus')
+const swapped = answer(askAgain(none, empty, [day.asks[2].q]), 2, 'New'), beside = putBack(swapped, cleared, '2')
+check('and never writes over the one that took its place', beside.asks.length === 5 && beside.asks[2].a === 'Soup' && beside.asks[3].a === 'New')
+check('Undo hangs a picture where it was, beside a newer one', hangAgain({ ...day, photos: ['a', 'c', 'new'] }, 'b', 1).photos.join() === 'a,b,c,new')
 check('what comes after the day’s own question is swapped for more of the same', KEEP_GOING.includes(askAgain(none, keepGoing(none, answer(day, 2, 'Soup')), []).asks[3].q))
 check('the evening is from 5 until the day ends', [at(2026, 12, 25, 16, 59), at(2026, 12, 25, 17), at(2026, 12, 26, 3, 59), at(2026, 12, 26, 4)].map(d => isEvening(d)).join() === 'false,true,true,false')
 
@@ -174,7 +180,7 @@ const side = sitting(quiet)
 check('days you sat beside days you did not, from the first sitting on', side.ready && side.sat.days === 6 && side.sat.lighter === 4 && side.sat.often[0].mood === 'calm' && side.not.days === 6 && side.not.lighter === 0)
 check('too few days to compare says so', !sitting(felt).ready && !sitting(new Map([...quiet].slice(0, 6))).ready)
 const book = chapters(felt)
-check('a chapter for each week, named for its visitor', book.length === 2 && book[0].name === 'The Week of the Bristling Porcupine' && book[1].number === 2 && book[0].days.map(d => d.date).join() === '2026-12-01,2026-12-03,2026-12-04')
+check('a chapter for each week, named for its visitor', book.length === 2 && book[0].name === 'The Week of the One-Eyed Umbrella' && book[1].number === 2 && book[0].days.map(d => d.date).join() === '2026-12-01,2026-12-03,2026-12-04')
 const told = (...parts) => ({ asks: parts.map(a => ({ q: 'q', a })), free: '' })
 check('a day in one line is the fullest sentence that fits', gist(told('Soup.', 'I called my sister and we laughed. It was late.')) === 'I called my sister and we laughed.' && gist(told('One two. Three four five.', 'Six'), 10) === 'One two.')
 check('plans aren’t the day, unless they’re all there is', gist(answer(answer(answer(day, 1, 'Call the bank about the very long form'), 3, 'Leave earlier for the bus'), 0, 'Soup')) === 'Soup' && gist(answer(day, 1, 'Call the bank')) === 'Call the bank')
