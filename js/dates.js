@@ -7,6 +7,9 @@ export const addDays = (date, n) => { const d = parse(date); d.setDate(d.getDate
 // The day isn't over at midnight if you're still up: until 4 AM, today is still last night.
 const NIGHT_ENDS = 4
 export const today = (now = new Date()) => { const d = new Date(now); d.setHours(d.getHours() - NIGHT_ENDS); return key(d) }
+
+// The evening starts at 5, and lasts as long as the day does.
+export const isEvening = (now = new Date()) => now.getHours() >= 17 || now.getHours() < NIGHT_ENDS
 export const calendarDay = (now = new Date()) => key(now)
 
 export const weekday = date => parse(date).toLocaleDateString('en-US', { weekday: 'long' })

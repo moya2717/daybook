@@ -1,5 +1,5 @@
 // What the app knows about your days: starting one, reading one, finding one, and bringing two copies together.
-import { freshest, GRATITUDE, KEEP_GOING, nextPrompt } from './questions.js'
+import { EVERY_DAY, freshest, GRATITUDE, KEEP_GOING, nextPrompt, NIGHTLY, PRIORITIES } from './questions.js'
 import { blank } from './habits.js'
 import { most, tally } from './tea.js'
 
@@ -8,24 +8,28 @@ const asked = (days, skipped = []) => [...newestFirst(days).reverse().flatMap(da
 
 // Everything a day can hold besides its mood and words, before you've touched it. Days from older versions get what they're missing from here.
 export const UNTOUCHED = { closer: '', photos: [], drinks: {}, sits: [], sleep: null, habits: {}, worries: [], starred: false }
-export const start = (days, date, mood) => ({ date, mood, asks: [GRATITUDE, nextPrompt(mood, asked(days))].map(q => ({ q, a: '' })), free: '', ...UNTOUCHED })
+export const start = (days, date, mood) => ({ date, mood, asks: [GRATITUDE, PRIORITIES, nextPrompt(mood, asked(days)), NIGHTLY].map(q => ({ q, a: '' })), free: '', ...UNTOUCHED })
 
-// The day's own question comes after the grateful one. Days from older versions open with it.
-const onItsOwn = day => day.asks.length === (day.asks[0].q === GRATITUDE ? 2 : 1)
-const swapLast = (day, q) => day.asks.at(-1).a.trim() ? day : { ...day, asks: [...day.asks.slice(0, -1), { q, a: '' }] }
+// Where the day's own questions have got to, among the ones every day asks. Days from older versions have fewer of those, or none.
+export const lately = day => day.asks.findLastIndex(a => !EVERY_DAY.includes(a.q))
+const onItsOwn = day => day.asks.filter(a => !EVERY_DAY.includes(a.q)).length === 1
+const swap = (day, q) => day.asks[lately(day)].a.trim() ? day : { ...day, asks: day.asks.map((a, i) => i === lately(day) ? { q, a: '' } : a) }
 
 // Swaps the last question for another, unless you've already answered it.
 export function askAgain(days, day, skipped) {
   const before = asked(days, skipped)
-  return swapLast(day, onItsOwn(day) ? nextPrompt(day.mood, before) : freshest(KEEP_GOING, before))
+  return swap(day, onItsOwn(day) ? nextPrompt(day.mood, before) : freshest(KEEP_GOING, before))
 }
 // A new mood lets go of the old one's closer word, and of its question if you haven't answered.
 export function changeMood(days, day, mood) {
   const now = { ...day, mood, closer: mood === day.mood ? day.closer : '' }
   const others = new Map([...days].filter(([date]) => date !== day.date))
-  return onItsOwn(day) && mood !== day.mood ? swapLast(now, nextPrompt(mood, asked(others))) : now
+  return onItsOwn(day) && mood !== day.mood ? swap(now, nextPrompt(mood, asked(others))) : now
 }
-export const keepGoing = (days, day) => ({ ...day, asks: [...day.asks, { q: freshest(KEEP_GOING, asked(days)), a: '' }] })
+export const keepGoing = (days, day) => {
+  const next = lately(day) + 1
+  return { ...day, asks: [...day.asks.slice(0, next), { q: freshest(KEEP_GOING, asked(days)), a: '' }, ...day.asks.slice(next)] }
+}
 
 export const written = day => [...day.asks.map(a => a.a), day.free].filter(t => t.trim())
 export const newestFirst = days => [...days.values()].sort((a, b) => b.date.localeCompare(a.date))
@@ -33,18 +37,19 @@ export const newestFirst = days => [...days.values()].sort((a, b) => b.date.loca
 const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/[’‘]/g, "'").toLowerCase()
 
 // Finds every word you typed, in any order, with or without accents, in your words and the questions you answered.
-// The one that opens every day would match them all, so only its answers count.
+// The ones every day asks would match them all, so only their answers count.
 export function search(days, query) {
   const words = plain(query).split(/\s+/).filter(Boolean)
   return words.length ? newestFirst(days).filter(day => {
-    const text = plain([...day.asks.filter(a => a.a.trim()).flatMap(a => a.q === GRATITUDE ? a.a : [a.q, a.a]), day.free].join('\n'))
+    const text = plain([...day.asks.filter(a => a.a.trim()).flatMap(a => EVERY_DAY.includes(a.q) ? a.a : [a.q, a.a]), day.free].join('\n'))
     return words.every(w => text.includes(w))
   }) : []
 }
 
-// A day in one line, in your own words: the fullest sentence that fits.
+// A day in one line, in your own words: the fullest sentence that fits. Plans, for today or tomorrow, only stand in for a day with nothing else.
 export function gist(day, length = 75) {
-  const sentences = written(day).join('\n').match(/[^\n]+?(?:[.!?…]+["”’)]*(?=\s|$)|$)/gm)?.map(s => s.trim()) || []
+  const told = written({ ...day, asks: day.asks.filter(a => ![PRIORITIES, NIGHTLY].includes(a.q)) })
+  const sentences = (told.length ? told : written(day)).join('\n').match(/[^\n]+?(?:[.!?…]+["”’)]*(?=\s|$)|$)/gm)?.map(s => s.trim()) || []
   const [best] = sentences.filter(s => s.length <= length).sort((a, b) => b.length - a.length)
   return best || (sentences[0] ? sentences[0].slice(0, length).replace(/\s+\S*$/, '') + '…' : '')
 }

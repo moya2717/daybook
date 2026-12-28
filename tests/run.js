@@ -1,9 +1,9 @@
 // node tests/run.js
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { newPhone } from './phone.js'
-import { addDays, addMonths, period, today } from '../js/dates.js'
-import { ABOUT_YOU, FOR_MOOD, freshest, GRATITUDE, KEEP_GOING, promptsFor } from '../js/questions.js'
-import { askAgain, between, changeMood, excerpt, gist, keepGoing, merge, search, starred, start, written } from '../js/journal.js'
+import { addDays, addMonths, isEvening, period, today } from '../js/dates.js'
+import { ABOUT_YOU, FOR_MOOD, EVERY_DAY, freshest, GRATITUDE, KEEP_GOING, NIGHTLY, PRIORITIES, promptsFor } from '../js/questions.js'
+import { askAgain, between, changeMood, excerpt, gist, keepGoing, lately, merge, search, starred, start, written } from '../js/journal.js'
 import { CLOSER, felt as feltAs, LIGHTER, MOODS } from '../js/moods.js'
 import { saying, tally, total } from '../js/tea.js'
 import { QUOTES, quoteFor, seated } from '../js/sit.js'
@@ -44,41 +44,46 @@ check('no question appears twice', new Set(all).size === all.length)
 check('picks the first new one, then the oldest', freshest(['a', 'b'], ['a']) === 'b' && freshest(['a', 'b'], ['a', 'b', 'a']) === 'b')
 const year = new Map()
 for (let i = 0; i < 60; i++) { const date = `2027-0${1 + Math.floor(i / 28)}-${String(i % 28 + 1).padStart(2, '0')}`; year.set(date, start(year, date, i % 2 ? 'okay' : 'tired')) }
-check('two moods, 60 days, no repeat', new Set([...year.values()].map(d => d.asks[1].q)).size === 60)
+check('two moods, 60 days, no repeat', new Set([...year.values()].map(d => d.asks[2].q)).size === 60)
 const kindOf = q => Object.keys(ABOUT_YOU).find(k => ABOUT_YOU[k].includes(q)) || 'mood', moodsOf = Object.keys(MOODS), diary1 = new Map()
 for (let i = 0; i < 400; i++) { const date = addDays('2027-01-01', i); diary1.set(date, start(diary1, date, moodsOf[i * i % 12])) }
-const opened = [...diary1.values()].map(d => ({ ...d, q: d.asks[1].q, kind: kindOf(d.asks[1].q) }))
+const opened = [...diary1.values()].map(d => ({ ...d, q: d.asks[2].q, kind: kindOf(d.asks[2].q) }))
 check('two days in a row never ask for the same kind', opened.slice(0, 80).every((d, i) => !i || d.kind !== opened[i - 1].kind))
 check('and the first weeks go through every kind', new Set(opened.slice(0, 30).map(d => d.kind)).size === Object.keys(ABOUT_YOU).length + 1)
 check('a hard day is never asked anything silly', opened.every(d => LIGHTER.includes(d.mood) || !['playful', 'whatIf'].includes(d.kind)))
 check('only one asks for a moment from today', all.filter(q => /moment|remember about/i.test(q)).length === 1)
 const old1 = { ...start(new Map(), '2026-12-26', 'happy'), asks: [{ q: 'What’s one moment from today you’d like to keep?', a: 'The kettle' }] }
-check('a day keeps a question the app no longer asks', changeMood(new Map([[old1.date, old1]]), old1, 'calm').asks[0].q === old1.asks[0].q && start(new Map([[old1.date, old1]]), '2026-12-27', 'happy').asks[1].q)
+check('a day keeps a question the app no longer asks', changeMood(new Map([[old1.date, old1]]), old1, 'calm').asks[0].q === old1.asks[0].q && start(new Map([[old1.date, old1]]), '2026-12-27', 'happy').asks[2].q)
 
 // A day
 const none = new Map(), day = start(none, '2026-12-25', 'happy')
-check('a day opens with what you’re grateful for, then asks about your mood', day.asks.length === 2 && day.asks[0].q === GRATITUDE && FOR_MOOD.happy.includes(day.asks[1].q) && !written(day).length)
-check('a new mood brings a new prompt, and keeps the grateful one', FOR_MOOD.angry.includes(changeMood(none, day, 'angry').asks[1].q) && changeMood(none, answer(day, 0, 'Soup'), 'angry').asks[0].a === 'Soup')
-check('a new mood keeps an answered one', changeMood(none, answer(day, 1, 'The kids'), 'angry').asks[1].q === day.asks[1].q)
+check('a day asks what you’re grateful for, your priorities, one thing about your mood, and what you missed', day.asks.length === 4 && [0, 1, 3].map(i => day.asks[i].q).join() === [GRATITUDE, PRIORITIES, NIGHTLY].join() && FOR_MOOD.happy.includes(day.asks[2].q) && !written(day).length)
+check('a new mood brings a new prompt, and keeps what you wrote', FOR_MOOD.angry.includes(changeMood(none, day, 'angry').asks[2].q) && changeMood(none, answer(answer(day, 0, 'Soup'), 3, 'The bus'), 'angry').asks.map(a => a.a).join() === 'Soup,,,The bus')
+check('a new mood keeps an answered one', changeMood(none, answer(day, 2, 'The kids'), 'angry').asks[2].q === day.asks[2].q)
 let turning = answer(day, 0, 'Soup'), skipped = [], seen = new Set()
-for (let i = 0; i < promptsFor('happy').length; i++) { seen.add(turning.asks[1].q); skipped.push(turning.asks[1].q); turning = askAgain(none, turning, skipped) }
-check('asking for something else goes through every prompt', seen.size === promptsFor('happy').length && turning.asks.length === 2 && turning.asks[0].a === 'Soup')
-check('an answered prompt is never swapped', askAgain(none, answer(day, 1, 'Soup'), []).asks[1].a === 'Soup')
-let deep = answer(day, 1, 'Soup')
+for (let i = 0; i < promptsFor('happy').length; i++) { seen.add(turning.asks[2].q); skipped.push(turning.asks[2].q); turning = askAgain(none, turning, skipped) }
+check('asking for something else goes through every prompt', seen.size === promptsFor('happy').length && turning.asks.length === 4 && turning.asks[0].a === 'Soup')
+check('an answered prompt is never swapped', askAgain(none, answer(day, 2, 'Soup'), []).asks[2].a === 'Soup')
+let deep = answer(answer(day, 2, 'Soup'), 3, 'The bus')
 const deepDays = new Map()
-for (let i = 0; i < 12; i++) { deepDays.set(day.date, deep); deep = answer(keepGoing(deepDays, deep), i + 2, 'more') }
-check('keeps going without repeating itself', new Set(deep.asks.map(a => a.q)).size === 14 && deep.asks[1].a === 'Soup')
-check('what comes after the day’s own question is swapped for more of the same', KEEP_GOING.includes(askAgain(none, keepGoing(none, answer(day, 1, 'Soup')), []).asks[2].q))
+for (let i = 0; i < 12; i++) { deepDays.set(day.date, deep); deep = keepGoing(deepDays, deep); deep = answer(deep, lately(deep), 'more') }
+check('keeps going without repeating itself', new Set(deep.asks.map(a => a.q)).size === 16 && deep.asks[2].a === 'Soup')
+check('and what you missed stays last', deep.asks.at(-1).q === NIGHTLY && deep.asks.at(-1).a === 'The bus' && lately(deep) === 14)
+check('what comes after the day’s own question is swapped for more of the same', KEEP_GOING.includes(askAgain(none, keepGoing(none, answer(day, 2, 'Soup')), []).asks[3].q))
+check('the evening is from 5 until the day ends', [at(2026, 12, 25, 16, 59), at(2026, 12, 25, 17), at(2026, 12, 26, 3, 59), at(2026, 12, 26, 4)].map(d => isEvening(d)).join() === 'false,true,true,false')
 
-// A day from before the grateful question
-const single = { ...day, asks: [day.asks[1]] }
-check('it isn’t given the new question', [changeMood(none, single, 'angry'), askAgain(none, single, [])].every(d => d.asks.length === 1 && d.asks[0].q !== GRATITUDE))
-check('and still swaps, keeps and goes on as it did', FOR_MOOD.angry.includes(changeMood(none, single, 'angry').asks[0].q) && changeMood(none, answer(single, 0, 'Soup'), 'angry').asks[0].a === 'Soup' && KEEP_GOING.includes(keepGoing(none, answer(single, 0, 'Soup')).asks[1].q))
+// Days from versions that asked every day for less
+const single = { ...day, asks: [day.asks[2]] }, pair = { ...day, asks: [day.asks[0], day.asks[2]] }
+for (const [name, old] of [['one', single], ['two', pair]]) {
+  const mine = old.asks.length - 1
+  check(`a day with ${name} isn’t given the new ones`, [changeMood(none, old, 'angry'), askAgain(none, old, [])].every(d => d.asks.length === old.asks.length && !d.asks.some(a => [PRIORITIES, NIGHTLY].includes(a.q))))
+  check(`a day with ${name} still swaps, keeps and goes on as it did`, FOR_MOOD.angry.includes(changeMood(none, old, 'angry').asks[mine].q) && changeMood(none, answer(old, mine, 'Soup'), 'angry').asks[mine].a === 'Soup' && KEEP_GOING.includes(keepGoing(none, answer(old, mine, 'Soup')).asks[mine + 1].q))
+}
 
 // Closer words
 const near = { ...answer(day, 0, 'Soup'), closer: 'Grateful' }
 check('six closer words for every mood, and none in two places', Object.keys(MOODS).every(m => CLOSER[m].length === 6) && new Set([...Object.values(CLOSER).flat(), ...Object.values(MOODS)]).size === 84)
-check('the same mood keeps its word and prompt, a new one lets the word go', changeMood(none, near, 'happy').closer === 'Grateful' && changeMood(none, day, 'happy').asks[1].q === day.asks[1].q && changeMood(none, near, 'down').closer === '')
+check('the same mood keeps its word and prompt, a new one lets the word go', changeMood(none, near, 'happy').closer === 'Grateful' && changeMood(none, day, 'happy').asks[2].q === day.asks[2].q && changeMood(none, near, 'down').closer === '')
 
 check('every mood has a visitor for its week, and an old Grateful under Happy still reads', Object.keys(MOODS).every(m => /^The Week of the \w/.test(chapters(new Map([['2026-12-25', start(none, '2026-12-25', m)]]))[0].name)) && feltAs(near) === 'Grateful')
 
@@ -86,7 +91,8 @@ check('every mood has a visitor for its week, and an old Grateful under Happy st
 const some = new Map([['2026-12-25', { ...answer(day, 0, 'Café con Mamá, then a long run'), free: '' }], ['2026-11-25', { ...start(none, '2026-11-25', 'calm'), free: 'A quiet month' }], ['2026-12-18', { ...start(none, '2026-12-18', 'tired'), free: 'Week' }]])
 check('finds words in any order, without accents', search(some, 'run mama').length === 1)
 check('finds nothing that is not there', !search(some, 'zebra').length && !search(some, '  ').length)
-check('unanswered questions are not found', !search(some, some.get('2026-12-18').asks[1].q).length)
+check('unanswered questions are not found', !search(some, some.get('2026-12-18').asks[2].q).length)
+check('nor do the others it asks every day', EVERY_DAY.every((_, i) => !search(new Map([[day.date, answer(day, i === 2 ? 3 : i, 'Soup')]]), 'today').length))
 check('the question every day opens with doesn’t match them all', !search(new Map([[day.date, answer(day, 0, 'Soup')]]), 'grateful').length && search(new Map([[day.date, answer(day, 0, 'Soup')]]), 'soup').length === 1)
 check('shows the part that matched', excerpt({ ...day, free: 'x '.repeat(200) + 'needle here' }, 'needle').includes('needle'))
 
@@ -136,6 +142,7 @@ const book = chapters(felt)
 check('a chapter for each week, named for its visitor', book.length === 2 && book[0].name === 'The Week of the One-Eyed Umbrella' && book[1].number === 2 && book[0].days.map(d => d.date).join() === '2026-12-01,2026-12-03,2026-12-04')
 const told = (...parts) => ({ asks: parts.map(a => ({ q: 'q', a })), free: '' })
 check('a day in one line is the fullest sentence that fits', gist(told('Soup.', 'I called my sister and we laughed. It was late.')) === 'I called my sister and we laughed.' && gist(told('One two. Three four five.', 'Six'), 10) === 'One two.')
+check('plans aren’t the day, unless they’re all there is', gist(answer(answer(answer(day, 1, 'Call the bank about the very long form'), 3, 'Leave earlier for the bus'), 0, 'Soup')) === 'Soup' && gist(answer(day, 1, 'Call the bank')) === 'Call the bank')
 check('it never joins two answers, and stops a long one between words', gist(told('no full stop', 'nor here')) === 'no full stop' && gist(told('It cost 3.50 today.')) === 'It cost 3.50 today.' && /^(word )+word…$/.test(gist(told('word '.repeat(200)))) && gist(told('', ' ')) === '')
 
 // On this day

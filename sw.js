@@ -1,6 +1,6 @@
 // Offline support: the app's own files are kept on the phone, so it opens at once and with no signal.
 // Raise VERSION whenever a file changes, so phones pick up the new one.
-const VERSION = 'daybook-v12'
+const VERSION = 'daybook-v13'
 
 const MOODS = ['fired', 'happy', 'calm', 'okay', 'tired', 'stressed', 'anxious', 'down', 'heartbroken', 'angry', 'grateful', 'confused']
 const FILES = ['./', 'manifest.webmanifest', 'css/app.css', 'fonts/yuji-boku.woff2', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',

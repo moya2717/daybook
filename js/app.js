@@ -1,9 +1,10 @@
 import { days, erase, keep, load, onSaving, putPhotos, save } from './store.js'
-import { addDays, addMonths, calendarDay, longDate, monthName, parse, period, shortDate, today, weekday } from './dates.js'
-import { askAgain, between, changeMood, excerpt, gist, keepGoing, newestFirst, search, starred, start } from './journal.js'
+import { addDays, addMonths, calendarDay, isEvening, longDate, monthName, parse, period, shortDate, today, weekday } from './dates.js'
+import { askAgain, between, changeMood, excerpt, gist, keepGoing, lately, newestFirst, search, starred, start } from './journal.js'
 import { backupFile, changedSince, handOver, lastBackup, restore } from './backup.js'
 import { CLOSER, felt, large, LIGHTER, MOODS, small } from './moods.js'
 import { fill, forget, takeIn } from './photos.js'
+import { NIGHTLY, PRIORITIES } from './questions.js'
 import { makeBooklet } from './booklet.js'
 import { climb, RULES, stand, times } from './climb.js'
 import { share } from './share.js'
@@ -71,16 +72,13 @@ function moodPage(day) {
 }
 
 function dayPage(day) {
-  const last = day.asks.at(-1)
   return `<header class="hero">${heading()}${arrows()}
       <button class="star" data-act="star" aria-pressed="${day.starred}" aria-label="Star this day">${STAR}</button>
       <button class="mood" data-act="change-mood" aria-label="${MOODS[day.mood]}. Change your mood">${large(day.mood)}<b>${MOODS[day.mood]}${day.closer && `<small>${esc(day.closer.toLowerCase())}</small>`}</b></button></header>
     <section class="page">
       <div class="cups" id="cups">${cups(day)}</div>
       <div class="pictures" id="pictures">${pictures(day)}</div>
-      ${day.asks.map((a, i) => box(i, a.q, a.a)).join('')}
-      <button class="next" data-act="keep-going" ${last.a.trim() ? '' : 'hidden'}>Help me keep going</button>
-      <button class="quiet" data-act="another" ${last.a.trim() ? 'hidden' : ''}>Ask me something else</button>
+      ${day.asks.map((a, i) => (a.q === NIGHTLY && tooEarly(a) ? CLOSED : box(i, a.q, a.a)) + (i === lately(day) ? whatNext(a.a.trim()) : '')).join('')}
       ${box('free', 'Free thought', day.free)}
       <div class="check-in" id="check-in">${checkIn(day)}</div>
       <label class="next add" id="adding">Add pictures<input type="file" id="add" accept="image/*" multiple></label>
@@ -95,6 +93,18 @@ function dayPage(day) {
       ${remind()}
       <button class="quiet erase" data-act="ask-erase">Delete this entry</button>
     </section>`
+}
+
+const whatNext = answered => `<button class="next" data-act="keep-going" ${answered ? '' : 'hidden'}>Help me keep going</button>
+  <button class="quiet" data-act="another" ${answered ? 'hidden' : ''}>Ask me something else</button>`
+
+// The nightly question waits behind its name until evening. Tap to answer it sooner.
+const CLOSED = '<button class="quiet" data-act="nightly">Nightly check-in</button>'
+const tooEarly = night => ui.date === today() && !isEvening() && !night.a
+function openNightly() {
+  const i = days.get(ui.date).asks.findIndex(a => a.q === NIGHTLY)
+  $('[data-act=nightly]').outerHTML = box(i, NIGHTLY, '')
+  return $(`#box-${i}`)
 }
 
 const minutes = n => plural(n, 'minute')
@@ -153,7 +163,7 @@ function habitButton(kind, answer, asleep) {
 
 // The copy in data-text is what makes the box grow with your words, with no measuring and no jumping.
 const box = (name, question, text) => `<div class="box ${name === 0 ? 'first' : name}"><label for="box-${name}">${esc(question)}</label>
-  <div class="grow" data-text="${esc(text)}"><textarea id="box-${name}" data-box="${name}" rows="2" placeholder="${name === 'free' ? 'Anything else, or nothing at all' : 'One line is plenty. Type it or say it'}">
+  <div class="grow" data-text="${esc(text)}"><textarea id="box-${name}" data-box="${name}" rows="2" placeholder="${name === 'free' ? 'Anything else, or nothing at all' : question === PRIORITIES ? 'One on each line' : 'One line is plenty. Type it or say it'}">
 ${esc(text)}</textarea></div></div>`
 
 const remind = () => changedSince(lastBackup()) >= 7 ? `<div class="note"><p>${plural(changedSince(lastBackup()), 'day')} not backed up yet.</p><button data-act="back-up">Back up</button></div>` : ''
@@ -168,7 +178,7 @@ function type(el) {
   const name = el.dataset.box, before = read(name)
   el.parentNode.dataset.text = el.value
   put(name, el.value)
-  const more = Boolean(days.get(ui.date).asks.at(-1).a.trim())
+  const day = days.get(ui.date), more = Boolean(day.asks[lately(day)].a.trim())
   $('[data-act=keep-going]').hidden = !more
   $('[data-act=another]').hidden = more
   if (!el.value && before.length > 40) toast('That cleared the whole answer.', () => { put(name, before); render() })
@@ -462,10 +472,11 @@ const actions = {
   habit: ({ dataset: { kind } }) => check({ habits: tapHabit(days.get(ui.date).habits, kind) }, `[data-kind=${kind}]`, kind),
   rest: () => check({ habits: noToTheRest(days.get(ui.date).habits) }, '.habits button'),
   'change-mood': () => { ui.picking = true; render(); scrollTo(0, 0) },
-  'keep-going': () => { const day = keepGoing(days, days.get(ui.date)); ui.skipped = []; save(day); render(); $(`#box-${day.asks.length - 1}`).focus() },
+  'keep-going': () => { const day = keepGoing(days, days.get(ui.date)); ui.skipped = []; save(day); render(); $(`#box-${lately(day)}`).focus() },
+  nightly: () => openNightly().focus(),
   another: () => {
     const day = days.get(ui.date)
-    ui.skipped.push(day.asks.at(-1).q)
+    ui.skipped.push(day.asks[lately(day)].q)
     save(askAgain(days, day, ui.skipped))
     render()
   },
@@ -606,9 +617,10 @@ onSaving(state => {
   if (el) { el.textContent = { saving: 'Saving…', saved: 'Saved on this phone', failed: 'Not saved. Your phone may be full. Copy your words before you close the app.' }[state]; el.classList.toggle('failed', state === 'failed') }
 })
 
-// Coming back tomorrow opens tomorrow, but only if you were on today when you left, and not over a worry you're still writing.
+// Coming back in the evening opens the nightly question if it was still closed. Coming back tomorrow opens tomorrow, but only if you were on today when you left, and not over a worry you're still writing.
 document.addEventListener('visibilitychange', () => {
   if (sit) { if (!document.hidden) { stayAwake(); tick() } return }
+  if (!document.hidden && isEvening() && $('[data-act=nightly]')) openNightly()
   if (document.hidden || ui.opened === today() || $('#sheet[open] #worry')?.value.trim()) return
   if (ui.view === 'day' && ui.date === ui.opened) actions.show({ dataset: { view: 'day' } })
   ui.opened = today()
