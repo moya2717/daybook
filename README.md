@@ -1,4 +1,4 @@
-# Daybook
+# WarriorGarden
 
 A private daily journal for your phone. It opens on one question: what mood are you in? Tap a painting, pick a closer word if one fits, and it asks what you're grateful for, your top 3 priorities and one thing more, and a single line is a whole answer. In the evening it asks what you missed and what you'll do better tomorrow; before 5 PM that one waits behind its name, and the part about tomorrow comes back above the next morning's priorities. If you get stuck, **Help me keep going** asks the next thing. The free thought box takes anything else, pictures go in too, and three cups count your coffee, energy drinks and tea. Two quick rows of taps keep last night's sleep and six habits, and a blank stays a blank, not a no. Each habit has a spirit in it with an opinion. An old tea master has a word for every mood, and a timer with a bell keeps your meditation: a brush paints an animal's outline as the minutes pass, the animal wakes when you sit all the way through, and each sitting leaves a line from an old book on the day. On an anxious or stressed day you can seal a worry in a jar, and a month later it asks whether it happened. Everything saves as you type.
 
@@ -13,6 +13,10 @@ Days and pictures are kept in the phone's own storage. Pictures are made smaller
 ## Put it on an iPhone
 
 Open the app's address in Safari, tap Share, then Add to Home Screen. Write in that one. It keeps its own days, separate from Safari's. Back up before you ever delete the icon.
+
+A phone keeps the name and picture an icon was added with. To change to a newer icon: save a backup in **Keep safe**, add the new icon, open it and bring the backup back there, and look through your days before you delete the old one.
+
+The app began as Daybook. Its address, its storage and the inside of its backups keep that name, so every old entry and backup still opens.
 
 ## Change it
 

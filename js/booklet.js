@@ -120,5 +120,5 @@ export async function makeBooklet(days, title, onPage = () => {}) {
     pictures.push({ blob, width: canvas.width, height: canvas.height })
   }
   canvas.width = canvas.height = 0 // hands the memory back at once, which iPhones need
-  return new File([await makePDF(pictures, `Daybook, ${title}`)], `Daybook ${title}.pdf`, { type: 'application/pdf' })
+  return new File([await makePDF(pictures, `WarriorGarden, ${title}`)], `WarriorGarden ${title}.pdf`, { type: 'application/pdf' })
 }

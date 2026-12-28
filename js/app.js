@@ -478,7 +478,7 @@ async function restoreFrom(input) {
     const { found, changed } = await restore(input.files[0])
     toast(changed ? `${plural(changed, 'day')} brought back.` : `All ${plural(found, 'day')} in that backup ${found === 1 ? 'was' : 'were'} already here.`)
     render()
-  } catch { toast('That file isn’t a Daybook backup, or it couldn’t be read. Nothing changed.') }
+  } catch { toast('That file isn’t a WarriorGarden backup, or it couldn’t be read. Nothing changed.') }
   input.value = ''
 }
 
@@ -692,7 +692,7 @@ document.addEventListener('visibilitychange', () => {
 })
 
 try { await load(); openDay(today()) }
-catch { $('#app').innerHTML = '<section class="page"><h1>Daybook can’t open its storage</h1><p>Private browsing can cause this. Close the app fully and open it again. Nothing has been erased.</p></section>' }
+catch { $('#app').innerHTML = '<section class="page"><h1>WarriorGarden can’t open its storage</h1><p>Private browsing can cause this. Close the app fully and open it again. Nothing has been erased.</p></section>' }
 
 // A new version installs itself while you're using the old one. Once it's in, the page starts over with it, but never
 // while you're writing, choosing something or meditating. Coming back to the app looks for one too.

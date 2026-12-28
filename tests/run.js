@@ -363,6 +363,8 @@ await save({ ...days.get(old.date), free: 'Slept fine. Still here.' })
 check('and can still be written in', lived.disk.days.get(old.date).free === 'Slept fine. Still here.' && lived.disk.days.get(old.date).createdAt === 5)
 const first1 = new File([JSON.stringify({ app: 'daybook', version: 1, days: [{ ...old, date: '2026-12-20' }] }, null, 1)], 'Daybook-backup-2026-12-26.json')
 check('backups from before the update still open', (await restore(first1)).changed === 1 && days.get('2026-12-20').asks[0].a === 'Test on Tuesday' && days.get('2026-12-20').starred === false && days.get('2026-12-20').sleep === null)
+const renamed = await backupFile()
+check('the app has a new name, and its backups still say daybook inside', renamed.name.startsWith('WarriorGarden-backup-') && (await renamed.text()).includes('"app": "daybook"'))
 
 // Booklets
 const measure = t => t.length * 5.5, many = Array.from({ length: 40 }, (_, i) => ({ ...answer(start(none, `2027-01-${String(i % 28 + 1).padStart(2, '0')}`, 'calm'), 0, 'word '.repeat(20 + i * 12)), free: i % 3 ? '' : 'A free thought.\n\nWith a gap.', drinks: i % 2 ? { coffee: i } : {}, sits: i % 4 ? [] : [{ at: i + 1, minutes: 5, quote: QUOTES[i % QUOTES.length][0], by: 'Someone' }], photos: Array.from({ length: i % 4 }, (_, n) => ({ id: `${i}-${n}`, w: n % 2 ? 1536 : 2048, h: n % 2 ? 2048 : 1536 })) }))

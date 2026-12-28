@@ -1,4 +1,5 @@
 // A backup is one .zip with every day in it as readable text, and every picture. You choose where it goes; the app never sends it anywhere.
+// WarriorGarden began as Daybook, and backups and the phone's storage still say so inside: that's how the old ones open.
 import { days, getPhoto, keep, putPhotos } from './store.js'
 import { merge } from './journal.js'
 import { MOODS } from './moods.js'
@@ -21,7 +22,7 @@ export async function backupFile() {
     const photo = await getPhoto(id)
     if (photo) files.push({ name: `photos/${id}.jpg`, blob: photo.large }, { name: `photos/${id}-small.jpg`, blob: photo.small })
   }
-  return new File([await makeZip(files)], `Daybook-backup-${calendarDay()}.zip`, { type: 'application/zip' })
+  return new File([await makeZip(files)], `WarriorGarden-backup-${calendarDay()}.zip`, { type: 'application/zip' })
 }
 
 // Sharing right after a tap is all an iPhone allows, so the file is made first and handed over on the next tap.
@@ -57,7 +58,7 @@ async function read(file) {
 // Adds what's missing and never puts older words over newer ones. Returns how many days changed.
 export async function restore(file) {
   const { data, files } = await read(file)
-  if (data?.app !== 'daybook' || !Array.isArray(data.days)) throw new Error('Not a Daybook backup')
+  if (data?.app !== 'daybook' || !Array.isArray(data.days)) throw new Error('Not a WarriorGarden backup')
   const found = data.days.filter(sound).map(tidy)
   for (const day of found) {
     const here = []

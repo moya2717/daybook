@@ -53,5 +53,5 @@ export async function makeCollage(photos, title) {
   const blob = await new Promise(done => canvas.toBlob(done, 'image/jpeg', .9))
   canvas.width = canvas.height = 0 // hands the memory back at once, which iPhones need
   if (!blob) throw new Error('No memory left for this collage')
-  return new File([blob], `Daybook ${title}.jpg`, { type: 'image/jpeg' })
+  return new File([blob], `WarriorGarden ${title}.jpg`, { type: 'image/jpeg' })
 }
