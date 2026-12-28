@@ -30,7 +30,12 @@ header .arrows { position: absolute; right: 18px; top: 16px }
 
 .page { display: grid; gap: 18px; align-content: start; padding: 0 18px 28px }
 .page .page { padding: 0 }
-#app > .page:first-child { padding-top: 28px } /* a message on its own, with no heading above it */
+
+/* Until your days are open there's nothing to go to, so the bar waits. The message shows if that takes over six seconds. */
+body:not([data-view]) nav { visibility: hidden }
+.stuck { animation: 1ms 6s backwards wait }
+@keyframes wait { from { visibility: hidden } }
+#app > .page:first-child { padding-top: 28px }
 
 /* The mood wall */
 .late { color: var(--soft) }
@@ -197,10 +202,6 @@ img:not([src]) { visibility: hidden }
 .grow textarea:focus { outline: none }
 .grow:focus-within { box-shadow: inset 0 -3px 0 -1px var(--red) }
 .free { margin-top: 10px }
-
-/* Waits its turn, so you only see it when the app hasn't started after six seconds. */
-.stuck { animation: 1ms 6s backwards wait }
-@keyframes wait { from { visibility: hidden } }
 ::placeholder { color: var(--soft); opacity: 1 }
 
 .next, .choices button { min-height: 52px; padding: 8px 20px; border-radius: var(--torn); font: 400 20px/1.2 var(--brush); text-align: center; cursor: pointer }

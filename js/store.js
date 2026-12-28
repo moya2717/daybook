@@ -5,7 +5,7 @@ import { UNTOUCHED } from './journal.js'
 
 export const days = new Map()
 
-let db
+let db, opened = false
 const request = r => new Promise((resolve, reject) => { r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error) })
 const finished = tx => new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onerror = tx.onabort = () => reject(tx.error) })
 
@@ -24,6 +24,7 @@ export async function load() {
   await open()
   days.clear()
   for (const day of await request(db.transaction('days').objectStore('days').getAll())) days.set(day.date, { ...UNTOUCHED, ...day })
+  opened = true
   await sweep().catch(() => {}) // tidying up can wait for the next launch, your days can't
   navigator.storage?.persist?.()
 }
@@ -57,7 +58,9 @@ async function write(dates) {
   await finished(tx)
 }
 
+// Nothing is written until your days have been read, so an empty page can never be saved over a full one.
 function queue(dates) {
+  if (!opened) { tell('failed'); return Promise.reject(new Error('Your days aren’t open yet')) }
   dates.forEach(date => waiting.add(date))
   tell('saving')
   return flush()

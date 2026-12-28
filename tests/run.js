@@ -299,6 +299,8 @@ check('he stays on the painted trail, the mountain grows, and he never arrives',
 
 // Saving
 const phone = newPhone(), states = []
+await save(start(none, '2026-12-25', 'okay')).catch(() => states.push('refused'))
+check('nothing is written over days that haven’t been read', states[0] === 'refused' && !phone.writes)
 await load()
 onSaving(s => states.push(s))
 let typing = start(none, '2026-12-25', 'fired')
@@ -447,8 +449,9 @@ const listed = new Function('self', `${sw.slice(0, sw.indexOf('// Each version')
 check('works offline', ['js', 'art', 'css', 'fonts', 'icons'].flatMap(folder).every(f => listed.includes(f)) && listed.every(f => existsSync(new URL('../' + f, import.meta.url))))
 
 // The offline files come back whole after something else clears them
+let noSignal = false
 const offline = new Map(), heard = {}, asked = []
-const cache = { keys: async () => [...offline.keys()], match: async r => offline.get(r.url), addAll: async all => all.forEach(r => { asked.push(r); offline.set(r.url, 'kept') }) }
+const cache = { keys: async () => [...offline.keys()], match: async r => offline.get(r.url), addAll: async all => { if (noSignal) throw new Error('No signal'); all.forEach(r => { asked.push(r); offline.set(r.url, 'kept') }) } }
 new Function('self', 'caches', 'location', 'Request', 'fetch', sw)({ addEventListener: (name, fn) => { heard[name] = fn } }, { open: async () => cache }, { origin: 'https://a.test' }, class { constructor(url) { this.url = url } }, async () => 'from the server')
 const opening = async mode => { const jobs = []; let page; heard.fetch({ request: { method: 'GET', url: 'https://a.test/', mode }, waitUntil: job => jobs.push(job), respondWith: r => { page = r } }); await Promise.all(jobs); return page }
 check('opens from the server when the files are gone', await opening('navigate') === 'from the server')
@@ -456,6 +459,16 @@ check('and brings every one of them back', offline.size === listed.length + 1)
 const brought = asked.length
 await opening('navigate')
 check('but only when some are missing', asked.length === brought)
+offline.clear()
+await Promise.all([opening('navigate'), opening('navigate'), opening('navigate')])
+check('once, however often you tap', asked.length === brought * 2)
+offline.clear()
+noSignal = true
+await opening('navigate')
+noSignal = false
+await opening('navigate')
+check('no signal is no trouble, the next opening tries again', offline.size === listed.length + 1)
+check('nothing is listed twice, so a full set always counts as full', new Set(listed).size === listed.length)
 offline.clear()
 await opening('no-cors')
 check('and only when you open the app', offline.size === 0)
