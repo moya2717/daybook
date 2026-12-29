@@ -6,7 +6,7 @@ import { ABOUT_YOU, FOR_MOOD, freshest, GRATITUDE, KEEP_GOING, NIGHTLY, PRIORITI
 import { answer, askAgain, between, changeMood, excerpt, gist, hangAgain, keepGoing, lately, merge, putBack, search, starred, start, wordsIn, written } from '../js/journal.js'
 import { CLOSER, felt as feltAs, LIGHTER, MOODS } from '../js/moods.js'
 import { saying, tally, total } from '../js/tea.js'
-import { QUOTES, quoteFor, seated } from '../js/sit.js'
+import { QUOTES, quoteFor, seated, wakeBell } from '../js/sit.js'
 import { ANIMALS, awake, nextAnimal, painting, unpainted } from '../js/brush.js'
 import { carried, lookingAhead, planWeek, review } from '../js/ahead.js'
 import { arrange, layOut as sheetFor } from '../js/collage.js'
@@ -152,6 +152,11 @@ check('and a new one the next day', saying({ date: '2026-12-28', mood: 'calm' })
 
 // Sitting
 const sat = at => ({ at, minutes: 5, quote: 'q', by: 'b' })
+const phoneSound = { type: 'auto' }
+Object.defineProperty(globalThis, 'navigator', { value: { audioSession: phoneSound }, configurable: true })
+globalThis.AudioContext = class { resume() {} }
+wakeBell()
+check('the bell never stops your own music', phoneSound.type === 'ambient')
 check('sittings add up', seated([{ sits: [sat(1), sat(2)] }, { sits: [] }]) === '2 meditations, 10 minutes' && seated([{ sits: [] }]) === '')
 check('two entries for one day: keeps each sitting once', merge({ ...mine, sits: [sat(1), sat(2)] }, { ...both, createdAt: 3, sits: [sat(2), sat(3)] }).sits.map(s => s.at).join() === '1,2,3')
 check('every quote says where it is from, and none repeats', QUOTES.every(q => q[0] && q[1]) && new Set(QUOTES.map(q => q[0])).size === QUOTES.length && quoteFor(QUOTES.length) === QUOTES[0])

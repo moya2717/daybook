@@ -13,7 +13,7 @@ let audio
 
 // Phones allow sound only from a tap, so this runs on the tap that starts the timer.
 export function wakeBell() {
-  if (navigator.audioSession) navigator.audioSession.type = 'playback' // so an iPhone on silent still rings
+  if (navigator.audioSession) navigator.audioSession.type = 'ambient' // rings over your own music instead of stopping it, and stays quiet on a silent phone
   audio ||= new AudioContext()
   return audio.resume()
 }
