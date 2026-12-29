@@ -23,7 +23,7 @@ import { reborn } from './reborn.js'
 import { scripture } from './faith.js'
 import { says, SPIRITS } from './spirits.js'
 import { ENOUGH as EACH, patterns } from './patterns.js'
-import { allBadges, BAD, justEarned, RINGS } from './badges.js'
+import { allBadges, isBad, justEarned, nameOf, RINGS } from './badges.js'
 
 const $ = (selector, root = document) => root.querySelector(selector)
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
@@ -385,21 +385,21 @@ function square(date) {
 // ---------- Your badges ----------
 
 // A ring for how long, with the habit's spirit in it. A bad habit's is asleep, which is the point.
-const medal = ({ kind, ring, on }) => `<div class="medal ${on ? '' : 'yet'}" role="img" aria-label="${HABITS[kind][0]}, ${RINGS[ring][0]}: ${on ? `earned ${shortDate(on)}` : 'not yet'}"><img src="art/badge-${ring}.webp" width="240" height="240" alt=""><img src="art/${on && !BAD.includes(kind) ? 'spirit' : 'habit'}-${kind}.webp" width="240" height="240" alt=""></div>`
+const medal = ({ kind, ring, on }) => `<div class="medal ${on ? '' : 'yet'}" role="img" aria-label="${nameOf(kind)}, ${RINGS[ring][0]}: ${on ? `earned ${shortDate(on)}` : 'not yet'}"><img src="art/badge-${ring}.webp" width="240" height="240" alt=""><img src="art/${on && !isBad(kind) ? 'spirit' : 'habit'}-${kind}.webp" width="240" height="240" alt=""></div>`
 
 function shelf() {
   const all = allBadges(days, today()), earned = all.flatMap(b => b.earned)
   return `<div><p>${earned.filter(b => b.on).length} of ${plural(earned.length, 'badge')} earned</p>
-      <details><summary>How to earn them</summary><p>For Smoked and Ate junk, answer no every day. For the rest, answer yes every day. Any day can start a streak.</p><p>A blank day ends it, but you can open that day and fill it in. A badge stays yours when the streak is over.</p></details></div>
+      <details><summary>How to earn them</summary><p>Answer yes every day to the good ones, and no every day to smoking and junk. Any day can start a streak.</p><p>A blank day ends it, but you can open that day and fill it in. A badge stays yours when the streak is over.</p></details></div>
     ${all.map(streakOf).join('')}`
 }
 
 function streakOf({ kind, earned, streak, next }) {
-  const said = !streak ? `Starts with a ${BAD.includes(kind) ? 'no' : 'yes'}.` : `${plural(streak, 'day')} in a row.${next ? ` ${next.left} more for ${RINGS[next.ring][0]}.` : ''}`
-  return `<div class="streak"><div><h3>${HABITS[kind][0]}</h3><p>${said}</p></div><div class="medals">${earned.map(b => `<figure>${medal(b)}<figcaption>${RINGS[b.ring][0]}</figcaption></figure>`).join('')}</div></div>`
+  const said = !streak ? `Starts with a ${isBad(kind) ? 'no' : 'yes'}.` : `${streak}-day streak.${next ? ` ${next.left} more for ${RINGS[next.ring][0]}.` : ''}`
+  return `<div class="streak ${isBad(kind) ? 'long' : ''}"><div><h3>${nameOf(kind)}</h3><p>${said}</p></div><div class="medals">${earned.map(b => `<figure>${medal(b)}<figcaption>${RINGS[b.ring][0]}</figcaption></figure>`).join('')}</div></div>`
 }
 
-const cheer = won => sheet(`${won.map(b => `${medal(b)}<h2>${HABITS[b.kind][0]}, ${RINGS[b.ring][0]}</h2>`).join('')}
+const cheer = won => sheet(`${won.map(b => `${medal(b)}<h2>${nameOf(b.kind)}, ${RINGS[b.ring][0]}</h2>`).join('')}
   <p>${won.length > 1 ? 'You earned these. They’re' : 'You earned this. It’s'} in Look back, under Badges.</p><button class="next" data-act="close">Back to my day</button>`, 'won')
 
 // ---------- Your story ----------

@@ -160,10 +160,12 @@ button.sat { align-items: center; text-align: left }
 .medal { place-items: center }
 .medal img { grid-area: 1 / 1; width: 100%; height: auto }
 .medal img + img { width: 60% }
-.medal.yet { opacity: .3; filter: grayscale(1) }
-.streak { gap: 8px }
+.medal.yet { opacity: .32; filter: grayscale(.5) }
+.streak { grid-template-columns: minmax(0, 1fr) 180px; gap: 8px 12px; align-items: center }
+.streak.long { grid-template-columns: minmax(0, 1fr) }
 .streak p, .medals figcaption { color: var(--soft) }
-.medals { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 14px }
+.medals { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px }
+.long .medals { grid-template-columns: repeat(3, minmax(0, 1fr)) }
 .medals figcaption { font-size: 15px; text-align: center }
 .won { text-align: center }
 .won .medal { width: min(200px, 26vh); margin: 0 auto; animation: earned .7s cubic-bezier(.3, 1.6, .5, 1) }

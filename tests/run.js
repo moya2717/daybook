@@ -19,7 +19,7 @@ import { says, SPIRITS } from '../js/spirits.js'
 import { reborn, tender } from '../js/reborn.js'
 import { scripture, signs } from '../js/faith.js'
 import { ENOUGH, patterns } from '../js/patterns.js'
-import { allBadges, BAD, badges, GOOD, justEarned, RINGS } from '../js/badges.js'
+import { allBadges, badges, isBad, justEarned, nameOf, RINGS } from '../js/badges.js'
 import { layOut, makePDF, rows, wrap } from '../js/booklet.js'
 import { days, erase, getPhoto, keep, load, onSaving, putPhotos, save } from '../js/store.js'
 import { backupFile, changedSince, restore } from '../js/backup.js'
@@ -232,7 +232,7 @@ check('today can still be blank, but not answered the other way', going(answers(
 check('a blank day ends a streak, and filling it in mends it', going(answers('junk', '2027-01-01', 3, false, [['2027-01-04', undefined], ['2027-01-05', false]]), '2027-01-05') === '1,week,6' && going(answers('junk', '2027-01-01', 5, false), '2027-01-05') === '5,week,2')
 check('a badge outlives its streak, and the next one is what’s left to earn', going(answers('junk', '2027-01-01', 9, false, [['2027-01-10', true], ['2027-01-11', false]]), '2027-01-11') === '1,fortnight,13')
 check('only the tap that earns one says so', justEarned(answers('train', '2027-01-01', 6, true), answers('train', '2027-01-01', 7, true), '2027-01-07').map(b => b.kind + b.ring).join() === 'trainweek' && !justEarned(answers('train', '2027-01-01', 7, true), answers('train', '2027-01-01', 8, true), '2027-01-08').length)
-check('every habit still asked is one or the other, and every ring is painted', [...GOOD, ...BAD].sort().join() === asked({}).sort().join() && Object.keys(RINGS).every(r => existsSync(new URL(`../art/badge-${r}.webp`, import.meta.url))))
+check('every habit still asked has badges, a bad one is named for leaving it, and every ring is painted', allBadges(new Map(), '2027-01-01').map(b => b.kind).sort().join() === asked({}).sort().join() && nameOf('smoke') === 'No smoking' && isBad('junk') && !isBad('train') && nameOf('train') === 'Training' && Object.keys(RINGS).every(r => existsSync(new URL(`../art/badge-${r}.webp`, import.meta.url))))
 check('no days, no badges', allBadges(new Map(), '2027-01-01').every(b => !b.streak && !b.next && b.earned.every(e => !e.on)))
 check('every habit has a spirit, a painting of it awake, and lines for yes and no', Object.keys(HABITS).join() === Object.keys(SPIRITS).join() && Object.keys(HABITS).every(h => existsSync(new URL(`../art/spirit-${h}.webp`, import.meta.url)) && SPIRITS[h].yes.length > 3 && SPIRITS[h].no.length > 3))
 const lines = Object.values(SPIRITS).flatMap(s => [...s.yes, ...s.no])
