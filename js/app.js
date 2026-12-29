@@ -1,8 +1,8 @@
 import { days, erase, keep, load, onSaving, putPhotos, save } from './store.js'
 import { addDays, addMonths, calendarDay, longDate, monthName, parse, partOf, period, shortDate, today, weekday } from './dates.js'
-import { answer, askAgain, between, changeLater, changeMood, excerpt, gist, hangAgain, keepGoing, lately, newestFirst, putBack, search, starred, start, wordsIn } from './journal.js'
+import { answer, askAgain, between, changeLater, changeMood, excerpt, gist, hangAgain, keepGoing, lately, newestFirst, PARTS, putBack, search, starred, start, wordsIn } from './journal.js'
 import { backupFile, changedSince, handOver, lastBackup, restore } from './backup.js'
-import { CLOSER, felt, large, latest, lighter, MOODS, moodsOf, small } from './moods.js'
+import { CLOSER, feelings, felt, large, latest, lighter, MOODS, moodsOf, small, word } from './moods.js'
 import { address, fill, forget, takeIn } from './photos.js'
 import { NIGHTLY, PRIORITIES, WEEKLY } from './questions.js'
 import { makeBooklet } from './booklet.js'
@@ -76,17 +76,29 @@ const garden = name => `<img class="garden ${name}" src="art/garden-${name}.webp
 
 const STAR = '<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.3 2.6 L14.9 8.9 L21.7 9.3 L16.5 13.8 L18.3 20.6 L12.1 16.9 L6.3 20.8 L7.8 14 L2.5 9.6 L9.4 8.9 Z"/></svg>'
 
-// The mood you woke up with, or came in with, and later on how it changed.
+// What midday and the evening are called, what each asks while you're in it, and how you add its mood afterwards.
+const PART = {
+  later: { name: 'Midday', ask: 'How’s your day going?', add: 'Add a midday mood', felt: 'How did you feel at midday?' },
+  evening: { name: 'Evening', ask: 'How’s your evening?', add: 'Add an evening mood', felt: 'How did you feel in the evening?' },
+}
+const partNow = () => ui.date === today() && { afternoon: 'later', evening: 'evening' }[partOf()]
+
+// Each part of today can have a mood of its own, on top of the page where you'll see it. A day you only just began doesn't ask.
+const begun = day => ui.date === today() && partOf(new Date(day.createdAt)) === partOf()
+const feltSince = day => partNow() && !begun(day) && !day[partNow()].mood ? `<button class="next add" data-act="change-mood" data-which="${partNow()}">Feeling different now?</button>` : ''
+
+// The mood you came in with, or one you picked later on.
 function moodPage(day) {
-  const later = ui.picking === 'later', picked = later ? day.later.mood : day?.mood, now = ui.date === today()
-  const late = now && ui.date !== calendarDay()
+  const part = PARTS.includes(ui.picking) && ui.picking, picked = (part ? day[part] : day)?.mood
+  const late = ui.date === today() && ui.date !== calendarDay(), asks = !day && ui.date === today() || day && begun(day) ? 'What mood are you in?' : 'What mood were you in?'
   return `<header>${heading()}${arrows()}</header>${garden('today')}
-    <section class="page">${day ? '' : surprise()}<h2>${later ? `How ${now ? 'do you feel now' : 'did you feel later'}` : `What mood ${now && !day?.later.mood ? 'are' : 'were'} you in`}?</h2>
+    <section class="page">${day ? '' : surprise()}<h2>${!part ? asks : part === partNow() ? 'How do you feel now?' : PART[part].felt}</h2>
+      ${day && part !== partNow() ? feltSince(day) : ''}
       ${late ? `<p class="late">It’s past midnight, so this is still ${weekday(ui.date)}. The right arrow starts ${weekday(calendarDay())}.</p>` : ''}
       <div class="moods">${Object.keys(MOODS).map(m => `<button data-act="mood" data-mood="${m}" ${picked === m ? 'aria-pressed="true"' : ''}>${small(m)}<b aria-hidden="true">${MOODS[m]}</b></button>`).join('')}</div>
       ${day ? '<button class="quiet" data-act="leave-mood">Leave it as it is</button>' : ''}
-      ${later && picked ? '<button class="quiet" data-act="mood" data-mood="">Take this mood off</button>' : ''}
-      ${day && !later ? '<button class="quiet" data-act="ask-erase">Delete this entry</button>' : ''}
+      ${part && picked ? '<button class="quiet" data-act="mood" data-mood="">Take this mood off</button>' : ''}
+      ${day && !part ? '<button class="quiet" data-act="ask-erase">Delete this entry</button>' : ''}
     </section>`
 }
 
@@ -94,12 +106,13 @@ const SAVING = { saving: 'Saving…', saved: 'Saved on this phone', failed: 'Not
 
 // How you feel, what this part of the day is for, what came back or came out of it, and the old goat has the last word.
 function dayPage(day) {
-  const { mood, closer } = latest(day), changed = Boolean(day.later.mood), now = ui.date === today()
+  const moods = feelings(day), { mood, closer } = latest(day), whose = part => PARTS.find(name => day[name] === part) || 'first', now = ui.date === today()
   return `<header class="hero">${heading()}${arrows()}
       <button class="star" data-act="star" aria-pressed="${day.starred}" aria-label="Star this day">${STAR}</button>
-      <button class="mood" data-act="change-mood" data-which="${changed ? 'later' : 'first'}" aria-label="${MOODS[mood]}. Change your mood">${large(mood)}<b>${MOODS[mood]}${closer && `<small>${esc(closer.toLowerCase())}</small>`}</b></button>
-      ${changed ? `<button class="before" data-act="change-mood" data-which="first" aria-label="${MOODS[day.mood]} before that. Change it">${small(day.mood)}<small>${esc((day.closer || MOODS[day.mood]).toLowerCase())}, then</small></button>` : ''}</header>
+      <button class="mood" data-act="change-mood" data-which="${whose(latest(day))}" aria-label="${MOODS[mood]}. Change your mood">${large(mood)}<b>${MOODS[mood]}${closer && `<small>${esc(closer.toLowerCase())}</small>`}</b></button>
+      <div class="before">${moods.slice(0, -1).map(part => `<button data-act="change-mood" data-which="${whose(part)}" aria-label="${MOODS[part.mood]} before that. Change it">${small(part.mood)}<small>${esc(word(part).toLowerCase())}, then</small></button>`).join('')}</div></header>
     <section class="page">
+      ${feltSince(day)}
       ${now ? '<button class="quiet sit" data-act="sit"><img src="art/enso.webp" width="640" height="640" alt="">Meditate</button>' : ''}
       <div class="cups" id="cups">${cups(day)}</div>
       <div class="pictures" id="pictures">${pictures(day)}</div>
@@ -119,13 +132,14 @@ function dayPage(day) {
 // Today opens on the part you're in. The morning folds up at noon, and the check-in waits behind its name until evening,
 // unless you've started it. Any other day has all of it open, in order.
 function partsOf(day) {
-  const folded = fold('morning', thisMorning(day), morning(day)), evening = nightly(day) + habitsOf(day), since = day.later.mood || day.later.text
-  if (ui.date !== today()) return morning(day) + (since ? later(day) : fold('later', '<b>Later that day</b>', later(day))) + evening
-  const night = answered(day.habits) || day.asks.some(a => a.q === NIGHTLY && a.a) ? evening : fold('night', '<b>Nightly check-in</b>', evening)
+  const closing = nightly(day) + habitsOf(day), holds = part => day[part].mood || day[part].text, folded = part => fold(part, inShort(day, part), since(day, part))
+  if (ui.date !== today()) return morning(day) + PARTS.map(part => holds(part) ? since(day, part) : folded(part)).join('') + closing
+  const thisMorning = fold('morning', inShort(day, 'morning'), morning(day))
+  const night = answered(day.habits) || day.asks.some(a => a.q === NIGHTLY && a.a) ? closing : fold('night', '<b>Nightly check-in</b>', closing)
   return {
-    morning: morning(day) + (since ? later(day) : '') + night,
-    afternoon: later(day) + folded + night,
-    evening: nightly(day) + later(day) + habitsOf(day) + folded,
+    morning: morning(day) + PARTS.filter(holds).map(part => since(day, part)).join('') + night,
+    afternoon: since(day, 'later') + thisMorning + (holds('evening') ? since(day, 'evening') : '') + night,
+    evening: nightly(day) + since(day, 'evening') + habitsOf(day) + thisMorning + folded('later'),
   }[partOf()]
 }
 
@@ -134,20 +148,18 @@ const morning = day => `<div class="check-in" id="sleep">${sleepOf(day)}</div>
   ${box('free', 'Free thought', day.free)}`
 const nightly = day => day.asks.map((a, i) => a.q === NIGHTLY ? box(i, a.q, a.a) : '').join('')
 
-// A place of its own for the rest of the day, and a second mood if the first has worn off. A day you only just began doesn't ask.
-function later(day) {
-  const now = ui.date === today(), fresh = now && partOf(new Date(day.createdAt)) === partOf()
-  return `${day.later.mood || fresh ? '' : `<button class="next add" data-act="change-mood" data-which="later">${now ? 'Feeling different now?' : 'Did your mood change?'}</button>`}
-    ${box('later', now ? 'How’s your day going?' : 'Later that day', day.later.text)}`
-}
+// Midday and the evening each have a place of their own to write. One that has passed can still be given its mood.
+const since = (day, part) => part === partNow() ? box(part, PART[part].ask, day[part].text)
+  : (day[part].mood ? '' : `<button class="next add" data-act="change-mood" data-which="${part}">${PART[part].add}</button>`) + box(part, PART[part].name, day[part].text)
 
 // Waits behind its name. Once you've opened it, it stays open.
 const fold = (name, title, inside) => `<details class="fold" data-fold="${name}" ${ui.unfolded.has(name) ? 'open' : ''}><summary>${title}</summary><div class="page">${inside}</div></details>`
 
-// The morning with a line for each thing you kept in it.
-function thisMorning(day) {
-  const lines = [day.sleep !== null && `Slept ${inHours(day.sleep)} hours`, ...day.asks.filter(a => a.q !== NIGHTLY).map(a => a.a), day.free].filter(line => line && line.trim()).map(line => line.trim().replace(/\s*\n\s*/g, ', '))
-  return `<b>This morning${lines.length ? '' : '’s questions'}</b>${lines.map(line => `<span>${esc(line)}</span>`).join('')}`
+// A part of the day with a line for each thing you kept in it.
+function inShort(day, part) {
+  const all = part === 'morning' ? [day.sleep !== null && `Slept ${inHours(day.sleep)} hours`, ...day.asks.filter(a => a.q !== NIGHTLY).map(a => a.a), day.free] : [day[part].mood && word(day[part]), day[part].text]
+  const lines = all.filter(line => line && line.trim()).map(line => line.trim().replace(/\s*\n\s*/g, ', '))
+  return `<b>${part === 'morning' ? `This morning${lines.length ? '' : '’s questions'}` : PART[part].name}</b>${lines.map(line => `<span>${esc(line)}</span>`).join('')}`
 }
 
 // A faint line above today's priorities, when there's something to carry.
@@ -226,7 +238,7 @@ const remind = () => changedSince(lastBackup()) >= 7 ? `<div class="note"><p>${p
 
 const kept = day => [day.sleep !== null && `slept ${inHours(day.sleep)} hours`, ...Object.keys(HABITS).filter(kind => day.habits[kind]).map(kind => HABITS[kind][1]), day.sits.length && 'meditated'].filter(Boolean).join(', ')
 
-// The day's mood, with a second one looking over its shoulder.
+// The day's mood, with the later ones looking over its shoulder.
 const faces = day => `<span class="faces">${moodsOf(day).map(small).join('')}</span>`
 
 // A day in brief: how it felt, a line of yours, and what else you kept. A tap opens all of it.
@@ -576,15 +588,15 @@ const actions = {
   stars: el => { ui.stars = !ui.stars; el.setAttribute('aria-pressed', ui.stars); $('#found').innerHTML = results(); fill($('#found')) },
   month: ({ dataset: { by, to } }) => { ui.month = to || addMonths(ui.month, Number(by)); render(); if (to) $('.pond').scrollIntoView({ block: 'center' }) },
   mood: el => {
-    const day = days.get(ui.date), { mood } = el.dataset, later = ui.picking === 'later'
-    save(later ? changeLater(day, mood) : day ? changeMood(days, day, mood) : start(days, ui.date, mood))
+    const day = days.get(ui.date), { mood } = el.dataset, part = PARTS.includes(ui.picking) && ui.picking
+    save(part ? changeLater(day, part, mood) : day ? changeMood(days, day, mood) : start(days, ui.date, mood))
     openDay(ui.date)
-    if (mood) askCloser(later ? days.get(ui.date).later : days.get(ui.date), later)
+    if (mood) askCloser(part ? days.get(ui.date)[part] : days.get(ui.date), part)
   },
   'leave-mood': () => openDay(ui.date),
-  closer: ({ dataset: { word, later } }) => {
+  closer: ({ dataset: { word: closer, part } }) => {
     const day = days.get(ui.date)
-    save(later ? { ...day, later: { ...day.later, closer: word } } : { ...day, closer: word })
+    save(part ? { ...day, [part]: { ...day[part], closer } } : { ...day, closer })
     actions.close()
     render()
   },
@@ -703,9 +715,9 @@ const actions = {
   close: () => $('#sheet').close(),
 }
 
-const askCloser = ({ mood, closer }, later) => sheet(`${small(mood)}<h2>${MOODS[mood]}. Is there a closer word?</h2>
-  <div class="choices">${CLOSER[mood].map(word => `<button data-act="closer" data-word="${word}" ${later ? 'data-later="yes"' : ''} aria-pressed="${closer === word}">${word}</button>`).join('')}</div>
-  <button class="quiet" data-act="closer" data-word="" ${later ? 'data-later="yes"' : ''}>Just ${MOODS[mood].toLowerCase()}</button>`, 'closer')
+const askCloser = ({ mood, closer }, part) => sheet(`${small(mood)}<h2>${MOODS[mood]}. Is there a closer word?</h2>
+  <div class="choices">${CLOSER[mood].map(word => `<button data-act="closer" data-word="${word}" data-part="${part || ''}" aria-pressed="${closer === word}">${word}</button>`).join('')}</div>
+  <button class="quiet" data-act="closer" data-word="" data-part="${part || ''}">Just ${MOODS[mood].toLowerCase()}</button>`, 'closer')
 
 // Keeps a tap on sleep or a habit, and leaves you on the button you tapped.
 function check(change, tapped, kind) {
@@ -760,7 +772,7 @@ document.addEventListener('change', e => {
 document.addEventListener('toggle', ({ target }) => {
   const { fold } = target.dataset
   if (fold) ui.unfolded[target.open ? 'add' : 'delete'](fold)
-  if (fold === 'morning') $('summary', target).innerHTML = thisMorning(days.get(ui.date)) // you may have written more in it
+  if (fold && fold !== 'night') $('summary', target).innerHTML = inShort(days.get(ui.date), fold) // you may have written more in it
 }, true)
 
 // The bar at the bottom steps aside while you write.

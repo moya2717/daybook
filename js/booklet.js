@@ -62,7 +62,7 @@ export function layOut(days, title, measure) {
     rows(day.photos, WIDTH).forEach(row => { room(row.h + 8); row.photos.forEach(p => page.push({ kind: 'photo', ...p, x: EDGE.x + p.x, y })); y += row.h + 8 })
     day.asks.filter(a => a.a.trim() && a.q !== WEEKLY).forEach(a => { room(20 + 2 * LEADING); y += 4; write(a.q, ASK, RED, 17); write(a.a, BODY, INK, LEADING); y += 8 })
     if (day.free.trim()) { y += 4; write(day.free, BODY, INK, LEADING); y += 8 }
-    if (day.later.text.trim()) { room(20 + 2 * LEADING); y += 4; write('Later that day', ASK, RED, 17); write(day.later.text, BODY, INK, LEADING); y += 8 }
+    for (const [name, { text }] of [['Midday', day.later], ['Evening', day.evening]]) if (text.trim()) { room(20 + 2 * LEADING); y += 4; write(name, ASK, RED, 17); write(text, BODY, INK, LEADING); y += 8 }
     day.sits.forEach(s => { room(20 + 2 * LEADING); y += 4; write(`Meditated for ${s.minutes} ${s.minutes === 1 ? 'minute' : 'minutes'}`, ASK, RED, 17); write(`“${s.quote}”`, BODY, INK, LEADING); write(s.by, `10px ${BRUSH}`, SOFT, 15); y += 8 })
   })
   return pages

@@ -1,7 +1,7 @@
 // What your days say when you put them side by side. All of it is counted or copied from your own entries, on the phone.
 import { addDays, addMonths, period } from './dates.js'
 import { newestFirst, written } from './journal.js'
-import { felt, latest, lighter, LIGHTER, MOODS, moodsOf } from './moods.js'
+import { feelings, felt, latest, lighter, LIGHTER, MOODS, moodsOf } from './moods.js'
 import { tally, total } from './tea.js'
 import { seated } from './sit.js'
 import { toldOf } from './habits.js'
@@ -19,7 +19,7 @@ const NUMBERS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eig
 export const often = list => Object.keys(MOODS).map(mood => ({ mood, n: list.filter(d => moodsOf(d).includes(mood)).length })).filter(m => m.n).sort((a, b) => b.n - a.n)
 
 // The closer words, the most common first.
-const closers = day => [day.closer, day.later.closer].filter(Boolean)
+const closers = day => feelings(day).map(part => part.closer).filter(Boolean)
 export const closest = list => [...new Set(list.flatMap(closers))].map(word => ({ word, n: list.filter(d => closers(d).includes(word)).length })).sort((a, b) => b.n - a.n)
 
 // The last day before this one with the same closer word, or else the same mood, and some words on it. And, for the

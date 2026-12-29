@@ -1,7 +1,7 @@
 // A backup is one .zip with every day in it as readable text, and every picture. You choose where it goes; the app never sends it anywhere.
 // WarriorGarden began as Daybook, and backups and the phone's storage still say so inside: that's how the old ones open.
 import { days, getPhoto, keep, putPhotos } from './store.js'
-import { merge } from './journal.js'
+import { merge, whole } from './journal.js'
 import { MOODS } from './moods.js'
 import { DRINKS } from './tea.js'
 import { HABITS } from './habits.js'
@@ -36,6 +36,7 @@ const text = v => typeof v === 'string' ? v : ''
 const isDate = v => /^\d{4}-\d\d-\d\d$/.test(v)
 const sound = d => isDate(d?.date) && Object.hasOwn(MOODS, d.mood) && Array.isArray(d.asks) && d.asks.length > 0
 const picture = p => /^[\w-]+$/.test(p?.id) && p.w > 0 && p.h > 0
+const part = p => ({ mood: Object.hasOwn(MOODS, p?.mood) ? p.mood : '', closer: text(p?.closer), text: text(p?.text) })
 const tidy = d => ({
   date: d.date, mood: d.mood, asks: d.asks.map(a => ({ q: text(a?.q), a: text(a?.a) })), free: text(d.free), closer: text(d.closer),
   photos: (Array.isArray(d.photos) ? d.photos : []).filter(picture).map(({ id, w, h }) => ({ id, w, h })),
@@ -45,7 +46,7 @@ const tidy = d => ({
   habits: Object.fromEntries(Object.keys(HABITS).filter(k => typeof d.habits?.[k] === 'boolean').map(k => [k, d.habits[k]])),
   worries: (Array.isArray(d.worries) ? d.worries : []).filter(w => w?.at > 0 && text(w.text) && isDate(w.opens)).map(w => ({ at: Number(w.at), text: w.text, opens: w.opens, ended: Object.hasOwn(ENDINGS, w.ended) ? w.ended : '' })),
   starred: d.starred === true,
-  later: { mood: Object.hasOwn(MOODS, d.later?.mood) ? d.later.mood : '', closer: text(d.later?.closer), text: text(d.later?.text) },
+  later: part(d.later), evening: part(d.evening),
   createdAt: Number(d.createdAt) || 1, updatedAt: Number(d.updatedAt) || 1,
 })
 
@@ -60,7 +61,7 @@ async function read(file) {
 export async function restore(file) {
   const { data, files } = await read(file)
   if (data?.app !== 'daybook' || !Array.isArray(data.days)) throw new Error('Not a WarriorGarden backup')
-  const found = data.days.filter(sound).map(tidy)
+  const found = data.days.filter(sound).map(whole).map(tidy)
   for (const day of found) {
     const here = []
     for (const photo of day.photos) {
