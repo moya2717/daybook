@@ -30,8 +30,8 @@ const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
 const plural = (n, one, many = one + 's') => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
 
 // Where you are: which screen, which day and part of it, the list you came from, the questions you waved off, what you've
-// unfolded, which mood or pictures you're picking, and which page and month you're looking back on.
-const ui = { view: 'day', date: today(), opened: today(), part: '', from: null, skipped: [], unfolded: new Set(), picking: '', picks: null, tab: 'days', month: today().slice(0, 7), chapter: -1, query: '', stars: false, book: period('month', today()) }
+// unfolded, which mood or pictures you're picking, whether your words are safe yet, and which page and month you're looking back on.
+const ui = { view: 'day', date: today(), opened: today(), part: '', from: null, skipped: [], unfolded: new Set(), picking: '', picks: null, saving: 'saved', tab: 'days', month: today().slice(0, 7), chapter: -1, query: '', stars: false, book: period('month', today()) }
 
 function show(view, change = {}) {
   $('#sheet').close() // a question about the last page has no place on this one
@@ -90,6 +90,8 @@ function moodPage(day) {
     </section>`
 }
 
+const SAVING = { saving: 'Saving…', saved: 'Saved on this phone', failed: 'Not saved. Your phone may be full. Copy your words before you close the app.' }
+
 // How you feel, what this part of the day is for, what came back or came out of it, and the old goat has the last word.
 function dayPage(day) {
   const { mood, closer } = latest(day), changed = Boolean(day.later.mood), now = ui.date === today()
@@ -109,7 +111,7 @@ function dayPage(day) {
       ${day.worries.map(w => inTheJar(day, w)).join('')}
       ${day.sits.map(sitting).join('')}
       ${remind()}
-      <p class="saved" id="saved" role="status">Saved on this phone</p>
+      <p class="saved ${ui.saving}" id="saved" role="status">${SAVING[ui.saving]}</p>
       <figure class="master"><img src="art/tea-master.webp" width="600" height="600" alt="An old mountain goat in a robe, holding a cup of tea"><blockquote>${saying({ date: day.date, mood })}</blockquote></figure>
     </section>`
 }
@@ -767,7 +769,8 @@ document.addEventListener('focusout', () => document.body.classList.remove('typi
 
 onSaving(state => {
   const el = $('#saved')
-  if (el) { el.textContent = { saving: 'Saving…', saved: 'Saved on this phone', failed: 'Not saved. Your phone may be full. Copy your words before you close the app.' }[state]; el.classList.toggle('failed', state === 'failed') }
+  ui.saving = state
+  if (el) { el.textContent = SAVING[state]; el.className = `saved ${state}` }
 })
 
 // Coming back later in the day, today turns to the part you're in, unless you're in the middle of something. Coming back
@@ -781,10 +784,10 @@ document.addEventListener('visibilitychange', () => {
   ui.opened = today()
 })
 
-// Starts the page over once a new version is in, but never behind a closed door or while you're in the middle of something.
+// Starts the page over once a new version is in, but never behind a closed door, over words that aren't saved yet, or while you're in the middle of something.
 let waiting = false
 function startOver() {
-  if (!waiting || sit || document.querySelector('.typing, .busy, dialog[open], .next:disabled')) return
+  if (!waiting || sit || ui.saving !== 'saved' || document.querySelector('.typing, .busy, dialog[open], .next:disabled')) return
   stepOut()
   location.reload()
 }
