@@ -19,6 +19,7 @@ import { says, SPIRITS } from '../js/spirits.js'
 import { reborn, tender } from '../js/reborn.js'
 import { scripture, signs } from '../js/faith.js'
 import { ENOUGH, patterns } from '../js/patterns.js'
+import { allBadges, BAD, badges, GOOD, justEarned, RINGS } from '../js/badges.js'
 import { layOut, makePDF, rows, wrap } from '../js/booklet.js'
 import { days, erase, getPhoto, keep, load, onSaving, putPhotos, save } from '../js/store.js'
 import { backupFile, changedSince, restore } from '../js/backup.js'
@@ -220,6 +221,19 @@ check('a tap never loses an old Drank', tapHabit({ drink: true }, 'drink').drink
 check('an old Drank is filled in too, even when nothing else is new', merge({ ...mine, createdAt: 5, updatedAt: 9 }, { ...mine, createdAt: 4, updatedAt: 8, habits: { drink: true } }).habits.drink === true)
 
 // The spirits
+const answers = (kind, from, n, said, more = []) => new Map([...Array.from({ length: n }, (_, i) => [addDays(from, i), said]), ...more].map(([date, a]) => [date, { ...start(new Map(), date, 'okay'), habits: a === undefined ? {} : { [kind]: a } }]))
+const earnedBy = (map, kind, now) => badges(map, kind, now).earned.filter(b => b.on).map(b => `${b.ring} ${b.on}`).join()
+check('a week of yeses earns a week, whatever day it starts', earnedBy(answers('train', '2027-01-06', 7, true), 'train', '2027-01-12') === 'week 2027-01-12' && earnedBy(answers('train', '2027-01-06', 6, true), 'train', '2027-01-12') === '')
+check('a whole month counts, even a short one', earnedBy(answers('read', '2027-02-01', 28, true), 'read', '2027-02-28') === 'week 2027-02-07,month 2027-02-28' && earnedBy(answers('read', '2027-01-31', 29, true), 'read', '2027-02-28').endsWith('month 2027-02-27') && !earnedBy(answers('read', '2027-01-01', 30, true), 'read', '2027-01-30').includes('month'))
+check('a bad habit counts noes, up to a year', earnedBy(answers('smoke', '2027-01-01', 365, false), 'smoke', '2027-12-31') === 'week 2027-01-07,fortnight 2027-01-14,month 2027-01-31,season 2027-03-31,half 2027-06-30,year 2027-12-31')
+check('the wrong answer earns nothing', earnedBy(answers('smoke', '2027-01-01', 40, true), 'smoke', '2027-02-09') + earnedBy(answers('train', '2027-01-01', 40, false), 'train', '2027-02-09') === '')
+const going = (map, now) => { const { streak, next } = badges(map, 'junk', now); return [streak, next?.ring, next?.left].join() }
+check('today can still be blank, but not answered the other way', going(answers('junk', '2027-01-01', 5, false), '2027-01-06') === '5,week,2' && going(answers('junk', '2027-01-01', 5, false, [['2027-01-06', undefined]]), '2027-01-06') === '5,week,2' && going(answers('junk', '2027-01-01', 5, false, [['2027-01-06', true]]), '2027-01-06') === '0,,')
+check('a blank day ends a streak, and filling it in mends it', going(answers('junk', '2027-01-01', 3, false, [['2027-01-04', undefined], ['2027-01-05', false]]), '2027-01-05') === '1,week,6' && going(answers('junk', '2027-01-01', 5, false), '2027-01-05') === '5,week,2')
+check('a badge outlives its streak, and the next one is what’s left to earn', going(answers('junk', '2027-01-01', 9, false, [['2027-01-10', true], ['2027-01-11', false]]), '2027-01-11') === '1,fortnight,13')
+check('only the tap that earns one says so', justEarned(answers('train', '2027-01-01', 6, true), answers('train', '2027-01-01', 7, true), '2027-01-07').map(b => b.kind + b.ring).join() === 'trainweek' && !justEarned(answers('train', '2027-01-01', 7, true), answers('train', '2027-01-01', 8, true), '2027-01-08').length)
+check('every habit still asked is one or the other, and every ring is painted', [...GOOD, ...BAD].sort().join() === asked({}).sort().join() && Object.keys(RINGS).every(r => existsSync(new URL(`../art/badge-${r}.webp`, import.meta.url))))
+check('no days, no badges', allBadges(new Map(), '2027-01-01').every(b => !b.streak && !b.next && b.earned.every(e => !e.on)))
 check('every habit has a spirit, a painting of it awake, and lines for yes and no', Object.keys(HABITS).join() === Object.keys(SPIRITS).join() && Object.keys(HABITS).every(h => existsSync(new URL(`../art/spirit-${h}.webp`, import.meta.url)) && SPIRITS[h].yes.length > 3 && SPIRITS[h].no.length > 3))
 const lines = Object.values(SPIRITS).flatMap(s => [...s.yes, ...s.no])
 check('no spirit repeats another, and each fits in three lines', new Set(lines).size === lines.length && lines.every(l => l.length < 100))

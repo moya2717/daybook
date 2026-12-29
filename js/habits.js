@@ -1,4 +1,4 @@
-// Last night's sleep and a few habits. All of it is optional: a day you skip stays blank, which is not the same as a no, and nothing keeps score.
+// Last night's sleep and a few habits. All of it is optional: a day you skip stays blank, which is not the same as a no.
 export const HABITS = {
   read: ['Read', 'read'], smoke: ['Smoked', 'smoked'], junk: ['Ate junk', 'ate junk'],
   stretch: ['Stretched', 'stretched'], train: ['Training', 'trained'], work: ['Important work', 'did important work'],

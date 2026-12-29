@@ -23,6 +23,7 @@ import { reborn } from './reborn.js'
 import { scripture } from './faith.js'
 import { says, SPIRITS } from './spirits.js'
 import { ENOUGH as EACH, patterns } from './patterns.js'
+import { allBadges, BAD, justEarned, RINGS } from './badges.js'
 
 const $ = (selector, root = document) => root.querySelector(selector)
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
@@ -270,8 +271,8 @@ function finishSitting(length) {
 
 // ---------- Looking back ----------
 
-// Four pages under one painting: every day, every picture, your numbers, and your story.
-const TABS = { days: ['Days', everyDay], pictures: ['Photos', wall], numbers: ['Numbers', numbers], story: ['Story', story] }
+// Five pages under one painting: every day, every picture, your numbers, your story, and what you've earned.
+const TABS = { days: ['Days', everyDay], pictures: ['Photos', wall], numbers: ['Numbers', numbers], story: ['Story', story], badges: ['Badges', shelf] }
 
 function lookBack() {
   return `<header><h1>Look back</h1><p>${plural(days.size, 'day')} written</p></header>${garden('back')}
@@ -380,6 +381,26 @@ function square(date) {
   const day = days.get(date), number = Number(date.slice(8)), label = `${shortDate(date)}${day ? ', ' + felt(day) : ''}${day?.sits.length ? ', meditated' : ''}`
   return `<button data-act="day" data-date="${date}" aria-label="${label}" ${day ? 'data-day' : ''} ${date > calendarDay() ? 'disabled' : ''} ${date === today() ? 'class="now"' : ''}>${day ? small(day.mood) : number}${day?.sits.length ? `<img class="ring" src="art/enso.webp" alt="">` : ''}</button>`
 }
+
+// ---------- Your badges ----------
+
+// A ring for how long, with the habit's spirit in it. A bad habit's is asleep, which is the point.
+const medal = ({ kind, ring, on }) => `<div class="medal ${on ? '' : 'yet'}" role="img" aria-label="${HABITS[kind][0]}, ${RINGS[ring][0]}: ${on ? `earned ${shortDate(on)}` : 'not yet'}"><img src="art/badge-${ring}.webp" width="240" height="240" alt=""><img src="art/${on && !BAD.includes(kind) ? 'spirit' : 'habit'}-${kind}.webp" width="240" height="240" alt=""></div>`
+
+function shelf() {
+  const all = allBadges(days, today()), earned = all.flatMap(b => b.earned)
+  return `<div><p>${earned.filter(b => b.on).length} of ${plural(earned.length, 'badge')} earned</p>
+      <details><summary>How to earn them</summary><p>For Smoked and Ate junk, answer no every day. For the rest, answer yes every day. Any day can start a streak.</p><p>A blank day ends it, but you can open that day and fill it in. A badge stays yours when the streak is over.</p></details></div>
+    ${all.map(streakOf).join('')}`
+}
+
+function streakOf({ kind, earned, streak, next }) {
+  const said = !streak ? `Starts with a ${BAD.includes(kind) ? 'no' : 'yes'}.` : `${plural(streak, 'day')} in a row.${next ? ` ${next.left} more for ${RINGS[next.ring][0]}.` : ''}`
+  return `<div class="streak"><div><h3>${HABITS[kind][0]}</h3><p>${said}</p></div><div class="medals">${earned.map(b => `<figure>${medal(b)}<figcaption>${RINGS[b.ring][0]}</figcaption></figure>`).join('')}</div></div>`
+}
+
+const cheer = won => sheet(`${won.map(b => `${medal(b)}<h2>${HABITS[b.kind][0]}, ${RINGS[b.ring][0]}</h2>`).join('')}
+  <p>${won.length > 1 ? 'You earned these. They’re' : 'You earned this. It’s'} in Look back, under Badges.</p><button class="next" data-act="close">Back to my day</button>`, 'won')
 
 // ---------- Your story ----------
 
@@ -638,9 +659,12 @@ const askCloser = ({ mood, closer }) => sheet(`${small(mood)}<h2>${MOODS[mood]}.
 
 // Keeps a tap on sleep or a habit, and leaves you on the button you tapped.
 function check(change, tapped, kind) {
-  save({ ...days.get(ui.date), ...change })
-  $('#check-in').innerHTML = checkIn(days.get(ui.date), kind)
+  const before = new Map(days), day = { ...days.get(ui.date), ...change }
+  save(day)
+  $('#check-in').innerHTML = checkIn(day, kind)
   $('#check-in ' + tapped).focus({ preventScroll: true })
+  const won = heavy(day) ? [] : justEarned(before, days, today())
+  if (won.length) cheer(won)
 }
 
 function sheet(html, name = '') {

@@ -19,6 +19,9 @@ export const shortDate = date => parse(date).toLocaleDateString('en-US', date < 
 export const monthName = month => parse(month + '-01').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
 export const addMonths = (month, n) => { const d = parse(month + '-01'); d.setMonth(d.getMonth() + n); return key(d).slice(0, 7) }
 
+// The same day some months later, or the last day of a month too short to have it.
+export const monthsOn = (date, n) => { const month = addMonths(date.slice(0, 7), n), last = addDays(`${addMonths(month, 1)}-01`, -1), same = month + date.slice(7); return same < last ? same : last }
+
 // A week (Sunday to Saturday), a month or a year around a date, for booklets.
 export function period(kind, date) {
   const month = date.slice(0, 7), year = date.slice(0, 4)
