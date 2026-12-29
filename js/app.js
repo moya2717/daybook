@@ -240,10 +240,10 @@ const stayAwake = async () => { try { screen = await navigator.wakeLock?.request
 const everySit = () => [...days.values()].flatMap(day => day.sits)
 
 function beginSitting(length) {
-  sit = { date: ui.date, length, start: Date.now(), animal: nextAnimal(everySit()) }
+  sit = { date: ui.date, length, start: Date.now(), animal: nextAnimal(everySit(), length) }
   wakeBell().then(ring)
   stayAwake()
-  sheet(`${painting(sit.animal)}<p id="left"></p><button class="quiet" data-act="end-sit">End early</button>`, 'sitting')
+  sheet(`${painting(sit.animal)}<p id="left"></p><button class="quiet" data-act="end-sit">End early</button>`, `sitting for-${length}`)
   sit.clock = setInterval(tick, 500)
   tick()
 }
@@ -257,7 +257,7 @@ function tick() {
 
 // Anything over a minute counts, even when you stop early. Only a whole sitting wakes the animal.
 function finishSitting(length) {
-  const { date, start, clock, animal } = sit, whole = length === sit.length, done = length / sit.length, day = days.get(date)
+  const { date, start, clock, animal, length: meant } = sit, whole = length === meant, done = length / meant, day = days.get(date)
   sit = null
   clearInterval(clock)
   screen?.release()
@@ -266,7 +266,7 @@ function finishSitting(length) {
   const [quote, by] = quoteFor(everySit().length)
   save({ ...day, sits: [...day.sits, { at: start, minutes: length, quote, by, ...(whole && { spirit: animal }) }] })
   render()
-  sheet(`${whole ? awake(animal) : painting(animal, done)}<p>${minutes(length)}</p><blockquote>${esc(quote)}<cite>${esc(by)}</cite></blockquote><button class="next" data-act="close">Back to my day</button>`, 'sitting')
+  sheet(`${whole ? awake(animal) : painting(animal, done)}<p>${minutes(length)}</p><blockquote>${esc(quote)}<cite>${esc(by)}</cite></blockquote><button class="next" data-act="close">Back to my day</button>`, `sitting for-${meant}`)
 }
 
 // ---------- Looking back ----------
@@ -647,7 +647,7 @@ const actions = {
     isSet() ? removePin(() => done('The PIN is off.')) : choosePin(kept => done(kept ? 'Done. Your journal opens with your PIN now.' : 'Couldn’t keep a PIN on this phone. Nothing changed.'))
   },
   dress: el => { look.choose(el.dataset.look); document.querySelectorAll('[data-look]').forEach(b => b.setAttribute('aria-pressed', b === el)) },
-  sit: () => sheet(`<h2>How many minutes?</h2><p>A bell rings when you begin and when you’re done, over your own music if it’s playing. With the phone on silent, the bell is silent too. Keep the app open.</p><div class="choices">${LENGTHS.map(n => `<button data-act="begin" data-minutes="${n}" aria-label="${n} minutes">${n}</button>`).join('')}</div><button class="quiet" data-act="close">Not now</button>`, 'lengths'),
+  sit: () => sheet(`<h2>How many minutes?</h2><p>The longer you sit, the bigger the spirit animal.</p><p>A bell rings when you begin and when you’re done, over your own music if it’s playing. With the phone on silent, the bell is silent too. Keep the app open.</p><div class="choices">${LENGTHS.map(n => `<button data-act="begin" data-minutes="${n}" aria-label="${n} minutes">${n}</button>`).join('')}</div><button class="quiet" data-act="close">Not now</button>`, 'lengths'),
   begin: el => { actions.close(); beginSitting(Number(el.dataset.minutes)) },
   'end-sit': () => finishSitting(Math.floor((Date.now() - sit.start) / 60000)),
   close: () => $('#sheet').close(),

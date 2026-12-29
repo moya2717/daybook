@@ -112,7 +112,13 @@ cite { font-style: normal; font-size: 15px; color: var(--soft); margin-top: 4px 
 .lengths .choices button { font-size: 24px }
 .sitting { width: 100%; max-width: none; height: 100%; max-height: none; padding: env(safe-area-inset-top) 24px calc(24px + env(safe-area-inset-bottom)); border-radius: 0; background: var(--paper) var(--texture); text-align: center; overflow: hidden auto }
 .sitting[open] { align-content: center; justify-items: center; gap: 24px }
-.painting, .sitting .awake { width: min(82vw, 380px, 50vh) }
+.painting, .sitting .awake { width: calc(var(--size) * min(92vw, 430px, 58vh)) }
+.for-3 { --size: .45 }
+.for-5 { --size: .55 }
+.for-10 { --size: .68 }
+.for-15 { --size: .8 }
+.for-20 { --size: .92 }
+.for-30 { --size: 1 }
 .painting { overflow: hidden }
 .painting path { fill: none; stroke: #fff; stroke-dasharray: 1 2; transition: stroke-dashoffset .5s linear }
 .ghost { opacity: .09 }
@@ -129,6 +135,8 @@ cite { font-style: normal; font-size: 15px; color: var(--soft); margin-top: 4px 
 :is(.sitting, .pond) [data-layer=koi] { animation-name: swim }
 :is(.sitting, .pond) [data-layer=moth] { animation-name: flutter; animation-duration: 2.4s }
 :is(.sitting, .pond) [data-layer=lantern] { animation-name: drift }
+:is(.sitting, .pond) [data-layer=dragon] { animation-name: soar; animation-duration: 7s }
+:is(.sitting, .pond) [data-layer=phoenix] { animation-name: rise; animation-duration: 6s }
 :is(.sitting, .pond) [data-layer=snail] { animation-name: creep; animation-duration: 7s; transform-origin: 20% 80% }
 :is(.sitting, .pond) [data-layer=hummingbird] { animation-name: hover }
 :is(.sitting, .pond) [data-layer=wings] { animation-name: hover, wingbeat; animation-duration: 5s, .4s; transform-origin: 50% 41% }
@@ -138,6 +146,8 @@ cite { font-style: normal; font-size: 15px; color: var(--soft); margin-top: 4px 
 @keyframes swim { 25% { transform: translateX(-4%) rotate(-3deg) skewY(2deg) } 75% { transform: translateX(4%) rotate(3deg) skewY(-2deg) } }
 @keyframes flutter { 25%, 75% { transform: translateY(-3%) scaleX(.6) } 50% { transform: translateY(-5%) } }
 @keyframes drift { 35% { transform: translateY(1%) scale(1.06, .93) } 65% { transform: translateY(-7%) scale(.95, 1.05) } }
+@keyframes soar { 25% { transform: translate(-3%, -3%) rotate(-4deg) } 50% { transform: translateY(-5%) scale(1.05) } 75% { transform: translate(3%, -2%) rotate(4deg) } }
+@keyframes rise { 20% { transform: translateY(2%) scale(.94, .97) } 45% { transform: translateY(-6%) scale(1.07, 1.02) } 70% { transform: translateY(-3%) scale(.97, 1) } }
 @keyframes creep { 40% { transform: scaleX(1.07) } 60% { transform: translateX(3%) } }
 @keyframes hover { 25% { translate: 2% -3% } 60% { translate: -2% 2% } }
 @keyframes wingbeat { 50% { transform: scaleY(.45) } }

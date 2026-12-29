@@ -6,8 +6,8 @@ import { ABOUT_YOU, FOR_MOOD, freshest, GRATITUDE, KEEP_GOING, NIGHTLY, PRIORITI
 import { answer, askAgain, between, changeMood, excerpt, gist, hangAgain, keepGoing, lately, merge, putBack, search, starred, start, wordsIn, written } from '../js/journal.js'
 import { CLOSER, felt as feltAs, LIGHTER, MOODS } from '../js/moods.js'
 import { saying, tally, total } from '../js/tea.js'
-import { QUOTES, quoteFor, seated, wakeBell } from '../js/sit.js'
-import { ANIMALS, awake, nextAnimal, painting, unpainted } from '../js/brush.js'
+import { LENGTHS, QUOTES, quoteFor, seated, wakeBell } from '../js/sit.js'
+import { ANIMALS, awake, BY_LENGTH, nextAnimal, painting, unpainted } from '../js/brush.js'
 import { carried, lookingAhead, planWeek, review } from '../js/ahead.js'
 import { arrange, layOut as sheetFor } from '../js/collage.js'
 import { outside, spirits } from '../js/pond.js'
@@ -166,7 +166,9 @@ check('every quote says where it is from, and none repeats', QUOTES.every(q => q
 check('it starts dry, ends finished, and only ever adds', ANIMALS.every(a => unpainted(a, 0).every(n => n === 1) && unpainted(a, 1).every(n => n < 1e-9) && [.1, .4, .7].every(t => unpainted(a, t).every((n, i) => n >= unpainted(a, t + .1)[i]))))
 check('the whole page is uncovered, right to its edges', ANIMALS.every(a => painting(a).match(/<mask [^>]*>/g).every(m => m.includes('x="0" y="0" width="240" height="240"'))))
 check('one stroke at a time, the eye last', ANIMALS.every(a => Array.from({ length: 99 }, (_, i) => unpainted(a, (i + 1) / 100)).every(left => left.filter(n => n > 0 && n < 1).length <= 1 && left.every((n, i) => !i || n >= left[i - 1])) && unpainted(a, .98).at(-1) === 1))
-check('a new animal each time you sit it out, and the first again after the last', nextAnimal([]) === ANIMALS[0] && nextAnimal([sat(1), { ...sat(2), spirit: 'koi' }, { ...sat(3), spirit: '' }]) === ANIMALS[1] && nextAnimal(ANIMALS.map(spirit => ({ spirit }))) === ANIMALS[0])
+const satFor = (minutes, spirit) => ({ minutes, spirit })
+check('every length has animals of its own, they take turns, and stopping early never uses one up', Object.keys(BY_LENGTH).join() === LENGTHS.join() && nextAnimal([], 3) === 'hummingbird' && nextAnimal([satFor(3, 'hummingbird'), satFor(10, 'koi'), satFor(3)], 3) === 'snail' && nextAnimal([satFor(3, 'hummingbird'), satFor(3, 'snail')], 3) === 'hummingbird' && nextAnimal([satFor(20, 'dragon')], 20) === 'dragon')
+check('every animal can be met', new Set(Object.values(BY_LENGTH).flat()).size === ANIMALS.length)
 check('every animal has its pictures', ANIMALS.every(a => [...(painting(a) + awake(a)).matchAll(/art\/[\w-]+\.webp/g)].every(([file]) => existsSync(new URL('../' + file, import.meta.url)))))
 
 // The story
