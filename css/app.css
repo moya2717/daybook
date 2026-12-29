@@ -153,10 +153,17 @@ cite { font-style: normal; font-size: 15px; color: var(--soft); margin-top: 4px 
 @keyframes wingbeat { 50% { transform: scaleY(.45) } }
 
 /* The spirit garden */
-.pond { display: block; width: 100%; height: auto; margin-top: 8px }
+.pond { display: block; width: 100%; height: auto }
 .pond [data-layer] { transform-box: fill-box; transform-origin: 50% 50% }
 .pond > g:nth-of-type(2n) [data-layer] { animation-delay: -2.2s }
 .pond > g:nth-of-type(3n) [data-layer] { animation-delay: -3.7s }
+.pond .settled [data-layer] { animation: none; opacity: .8 }
+.year > button { display: grid; width: 100%; margin-top: 14px; text-align: left }
+.year b { font: 400 20px/1.3 var(--brush); color: var(--red) }
+.year .tallied { grid-template-columns: repeat(6, minmax(0, 1fr)) }
+.year .awake { width: 34px }
+.year .awake span { display: grid }
+.year p { color: var(--soft) }
 
 /* The worry jar */
 button.sat { align-items: center; text-align: left }

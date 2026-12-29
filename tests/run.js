@@ -10,7 +10,7 @@ import { LENGTHS, QUOTES, quoteFor, seated, wakeBell } from '../js/sit.js'
 import { ANIMALS, awake, BY_LENGTH, nextAnimal, painting, unpainted } from '../js/brush.js'
 import { carried, lookingAhead, planWeek, review } from '../js/ahead.js'
 import { arrange, layOut as sheetFor } from '../js/collage.js'
-import { outside, spirits } from '../js/pond.js'
+import { pond, settle, spirits, yearOfSpirits } from '../js/pond.js'
 import { climb, stand } from '../js/climb.js'
 import { backThen, chapters, closest, heavy, lastTime, sitting } from '../js/story.js'
 import { asked, blank, HABITS, inHours, logged, noToTheRest, tapHabit, tapHour } from '../js/habits.js'
@@ -125,8 +125,15 @@ check('wide pictures get a sheet lying down', sheetFor([shapes[3]]).w > sheetFor
 
 // The spirit garden
 const sitter = (...list) => [{ sits: list.map((spirit, i) => ({ at: i + 1, spirit })) }]
-check('only finished animals move in, the newest first', spirits(sitter('koi', undefined, 'moth')).join() === 'moth,koi' && !spirits(sitter(undefined)).length)
-check('each keeps to its own part of the pond, and the rest sleep', outside(Array(9).fill('koi')).length === 3 && new Set(outside(ANIMALS).map(o => `${o.x} ${o.y}`)).size === ANIMALS.length && outside(ANIMALS).length === ANIMALS.length)
+check('only finished animals move in, the newest last', spirits(sitter('koi', undefined, 'moth')).map(s => s.spirit).join() === 'koi,moth' && !spirits(sitter(undefined)).length)
+const crowd = (n, kinds = ANIMALS) => Array.from({ length: n }, (_, i) => ({ at: 1.7e12 + i * 4e7, spirit: kinds[i * i % kinds.length] }))
+const inside = p => p.x > -24 && p.x + p.size < 984 && p.y >= 0 && p.y + p.size < 692
+check('everyone fits, morning and evening, all month', [1, 2, 7, 12, 31, 62].every(n => [ANIMALS, ['hummingbird'], ['koi'], ['snail'], ['dragon', 'phoenix']].every(kinds => { const all = settle(crowd(n, kinds)); return all.length === n && all.every(inside) && new Set(all.map(p => `${p.x} ${p.y}`)).size === n })))
+check('a crowd is smaller, and a few have room', settle(crowd(3)).every(p => p.size >= 130) && settle(crowd(62, ['moth']))[0].size < 100)
+check('nobody sits on top of anyone', [5, 20, 62].every(n => { const all = settle(crowd(n)); return all.every((p, i) => all.every((q, j) => j <= i || Math.hypot(p.x + p.size / 2 - q.x - q.size / 2, p.y + p.size / 2 - q.y - q.size / 2) > Math.min(p.size, q.size) * .45)) }))
+check('only the newest twelve move', pond(crowd(62)).match(/settled/g).length === 50 && !pond(crowd(12)).includes('settled'))
+const satOn = (date, ...kinds) => ({ date, sits: kinds.map((spirit, i) => ({ at: Date.parse(date) + i, spirit })) })
+check('a year of spirits, month by month', JSON.stringify(yearOfSpirits([satOn('2027-02-01', 'koi', 'dragon'), satOn('2026-12-31', 'moth'), satOn('2027-01-31', 'koi', undefined), satOn('2027-02-28', 'koi'), satOn('2027-03-01')], '2027')) === JSON.stringify([{ month: '2027-01', n: 1, kinds: [{ animal: 'koi', n: 1 }] }, { month: '2027-02', n: 3, kinds: [{ animal: 'koi', n: 2 }, { animal: 'dragon', n: 1 }] }]))
 
 // Finding
 const some = new Map([['2026-12-25', { ...answer(day, 0, 'Café con Mamá, then a long run'), free: '' }], ['2026-11-25', { ...start(none, '2026-11-25', 'calm'), free: 'A quiet month' }], ['2026-12-18', { ...start(none, '2026-12-18', 'tired'), free: 'Week' }]])

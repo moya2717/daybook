@@ -8,7 +8,7 @@ import { NIGHTLY, PRIORITIES, WEEKLY } from './questions.js'
 import { makeBooklet } from './booklet.js'
 import { makeCollage, MOST } from './collage.js'
 import { carried, planWeek, review } from './ahead.js'
-import { pond, spirits } from './pond.js'
+import { pond, spirits, yearOfSpirits } from './pond.js'
 import { climb, RULES, stand, times } from './climb.js'
 import { share } from './share.js'
 import { choosePin, guard, removePin, stayInFront } from './lock.js'
@@ -332,9 +332,9 @@ function showPicks() {
 function numbers() {
   if (!days.size) return '<p>Write your first day and your numbers start here.</p>'
   const list = written()
-  return `${mountain()}${monthBar()}
+  return `${mountain()}${monthBar()}${gathering()}
     ${list.length ? `<div class="figures">${figures(list)}</div><h2>Your moods</h2>${tallied(often(list))}${cameBack(list)}` : '<p>Nothing written this month.</p>'}
-    ${mind()}${gathering()}${jarScore()}`
+    ${mind()}${jarScore()}`
 }
 
 // A painting, a number and what it counts. Nothing shows when there's nothing to count.
@@ -356,10 +356,15 @@ function cameBack(list) {
   return words.length ? `<p class="late">Words you came back to: ${esc(words.map(c => `${c.word.toLowerCase()} ${c.n}`).join(', '))}.</p>` : ''
 }
 
+// The month's own pond, and under it who came in each month of its year. December opens the whole year.
 function gathering() {
-  const all = spirits([...days.values()])
-  return all.length ? `<h2>The spirit garden</h2>${pond(all)}<p class="late">${all.length === 1 ? 'One spirit lives' : `${all.length} spirits live`} here. Meditate to the end and another moves in.</p>` : ''
+  const all = [...days.values()], here = spirits(written()), n = here.length, now = ui.month === today().slice(0, 7), year = ui.month.slice(0, 4), months = yearOfSpirits(all, year)
+  const told = !now ? `${plural(n, 'spirit')} came to this pond.` : n ? `${plural(n, 'spirit')} here so far this month. Meditate to the end and another moves in.` : 'A fresh pond for a new month. Meditate to the end and a spirit moves in. The arrows bring back the old ones.'
+  return `${n || now && spirits(all).length ? `<div>${pond(here)}<p class="late">${told}</p></div>` : ''}
+    ${months.length ? `<details class="year" ${ui.month.endsWith('12') ? 'open' : ''}><summary>All the spirits of ${year}</summary>
+      <p>${plural(months.reduce((sum, m) => sum + m.n, 0), 'spirit')} in ${plural(months.length, 'month')}. Tap a month to see its pond.</p>${months.map(cameIn).join('')}</details>` : ''}`
 }
+const cameIn = ({ month, n, kinds }) => `<button data-act="month" data-to="${month}" aria-label="${monthName(month)}, ${plural(n, 'spirit')}"><b>${monthName(month).split(' ')[0]}</b><span class="tallied">${kinds.map(kind => `<span>${awake(kind.animal)}${kind.n}</span>`).join('')}</span></button>`
 
 const jarScore = () => { const text = score(days); return text && `<h2>The worry jar</h2><div class="sat">${JAR}<p>${text}</p></div>` }
 
@@ -529,7 +534,7 @@ const actions = {
   tab: el => { Object.assign(ui, { tab: el.dataset.tab, picks: null, chapter: -1, query: '', stars: false }); render(); $(`[data-tab=${ui.tab}]`).focus({ preventScroll: true }) },
   star: el => { const day = days.get(ui.date); save({ ...day, starred: !day.starred }); el.setAttribute('aria-pressed', !day.starred) },
   stars: el => { ui.stars = !ui.stars; el.setAttribute('aria-pressed', ui.stars); $('#found').innerHTML = results(); fill($('#found')) },
-  month: el => { ui.month = addMonths(ui.month, Number(el.dataset.by)); render() },
+  month: ({ dataset: { by, to } }) => { ui.month = to || addMonths(ui.month, Number(by)); render(); if (to) $('.pond').scrollIntoView({ block: 'center' }) },
   mood: el => {
     const day = days.get(ui.date), mood = el.dataset.mood
     save(day ? changeMood(days, day, mood) : start(days, ui.date, mood))
