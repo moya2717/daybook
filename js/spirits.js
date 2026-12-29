@@ -1,10 +1,10 @@
 // The spirits in your habits. Say yes to one and its painting wakes up; yes or no, it has something to say about it,
 // once, right after your tap. They tease and they make excuses, but they never keep count and never scold.
 export const SPIRITS = {
-  drink: {
-    name: 'The bottle',
-    yes: ['I have prepared tomorrow’s headache. A small one. I know you’re busy.', 'One of us is going to sing, and it had better not be the furniture again.', 'Have some water. Do not ask how a bottle knows this.', 'I heard everything you told that lamp. The lamp wants to talk.', 'Everyone was very wise tonight. I wrote it all down. It says “cheese.”'],
-    no: ['Fine. I will stand here and be a vase.', 'I was a vase all day. Somebody gave me a flower. I wept.', 'Good. I’m seeing the teapot tonight. Don’t make it strange.', 'Not needed, then. I shall haunt the recycling.'],
+  read: {
+    name: 'The book',
+    yes: ['You left me face down on the table. I saw everything. Mostly table.', 'I know how it ends. I’m being so brave about it.', 'You read me, and I read you back. You’re a good chapter.', 'Somewhere a television has gone home in tears.', 'Page one still talks about how you held it.'],
+    no: ['I read myself today. I skipped the boring parts. I miss them.', 'A bookmark has slept in me since page nine. We don’t speak.', 'Nobody opened me, so nothing happened to anyone. A safe day for the hero.', 'The shelf and I played cards. Every card was me.'],
   },
   smoke: {
     name: 'The ashtray',
@@ -30,6 +30,26 @@ export const SPIRITS = {
     name: 'The target',
     yes: ['Bullseye. That’s my face, by the way. That’s my whole face.', 'There is an arrow in my eye and I’ve never been prouder.', 'You did the important thing. The unimportant things are holding a vigil.', 'Somewhere an email has lain down in the snow.', 'Straight through the middle. I saw my ancestors. They’re coasters.'],
     no: ['You missed. I also moved. Let’s call it a draw.', 'The important thing is still here. It’s ordered lunch.', 'The arrow and I played cards all day. The arrow cheats.', 'No arrow today. I’ve been a very small table.'],
+  },
+  water: {
+    name: 'The glass',
+    yes: ['I was full of myself. Now I’m full of you. No, wait. The other way.', 'The river says hello. It asked if you’re still tall.', 'Your insides held a small parade. It had boats.', 'You are mostly me now. Please water your plants. They’re jealous.'],
+    no: ['A dry day. The cactus called you “cousin.”', 'I stood here and practiced being the sea.', 'Nobody drank me, so I looked at the ceiling until it looked back.', 'I’m half full. That’s not hope. Somebody measured.'],
+  },
+  clean: {
+    name: 'The broom',
+    yes: ['I met the dust under the bed. It had elected a mayor.', 'The floor is back. It asked what year it is.', 'We found the other sock. It has a family now.', 'A spider has written us a stern but fair letter.'],
+    no: ['I stood in the corner and thought about what the crumbs did.', 'The dust and I had tea. It’s very soft once you know it.', 'A bristle told me I could fly. I’m on the roof. Bring a ladder.', 'The mess is not a mess today. It’s a museum. Don’t touch the exhibits.'],
+  },
+  squats: {
+    name: 'The frog',
+    yes: ['One hundred. I counted out loud. The pond asked us to leave.', 'You went down a person and came up a small elevator.', 'Your chair is worried you don’t need it anymore.', 'That’s how I got these legs. That, and being a frog.', 'The stairs saw you coming and became a ramp.'],
+    no: ['I’m squatting right now. I’m always squatting. It’s just called sitting.', 'I did yours. One hundred and one. I got excited.', 'Rest those legs. Someday they’ll have to jump over something rude.', 'No squats today. The floor misses almost meeting you.'],
+  },
+  drink: {
+    name: 'The bottle',
+    yes: ['I have prepared tomorrow’s headache. A small one. I know you’re busy.', 'One of us is going to sing, and it had better not be the furniture again.', 'Have some water. Do not ask how a bottle knows this.', 'I heard everything you told that lamp. The lamp wants to talk.', 'Everyone was very wise tonight. I wrote it all down. It says “cheese.”'],
+    no: ['Fine. I will stand here and be a vase.', 'I was a vase all day. Somebody gave me a flower. I wept.', 'Good. I’m seeing the teapot tonight. Don’t make it strange.', 'Not needed, then. I shall haunt the recycling.'],
   },
 }
 

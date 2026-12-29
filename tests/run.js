@@ -13,7 +13,7 @@ import { arrange, layOut as sheetFor } from '../js/collage.js'
 import { outside, spirits } from '../js/pond.js'
 import { climb, stand } from '../js/climb.js'
 import { backThen, chapters, closest, heavy, lastTime, sitting } from '../js/story.js'
-import { blank, HABITS, inHours, noToTheRest, tapHabit, tapHour } from '../js/habits.js'
+import { asked, blank, HABITS, inHours, logged, noToTheRest, tapHabit, tapHour } from '../js/habits.js'
 import { due, end, ENDINGS, askedOn, reply, score, seal, sealAgain } from '../js/jar.js'
 import { says, SPIRITS } from '../js/spirits.js'
 import { reborn, tender } from '../js/reborn.js'
@@ -206,10 +206,13 @@ check('a hard day you starred may come back', backTo(new Map([['2027-12-19', { .
 // Sleep and habits
 check('an hour, its half, then blank', tapHour(null, 7) === 7 && tapHour(7, 7) === 7.5 && tapHour(7.5, 7) === null && tapHour(7.5, 6) === 6 && inHours(7.5) === '7½' && inHours(8) === '8')
 check('a habit is yes, no, then blank', tapHabit({}, 'smoke').smoke === true && tapHabit({ smoke: true }, 'smoke').smoke === false && !('smoke' in tapHabit({ smoke: false, drink: true }, 'smoke')))
-check('no to the rest keeps what you said', JSON.stringify(noToTheRest({ stretch: true })) === '{"stretch":true,"drink":false,"smoke":false,"junk":false,"train":false,"work":false}')
+check('no to the rest keeps what you said', JSON.stringify(noToTheRest({ stretch: true })) === '{"stretch":true,"read":false,"smoke":false,"junk":false,"train":false,"work":false,"water":false,"clean":false,"squats":false}')
+check('Drank is never asked again, but a day that has it shows it and keeps it', asked({}).length === 9 && !asked({}).includes('drink') && asked({ drink: false }).includes('drink') && noToTheRest({ drink: true }).drink === true && logged({ sleep: null, habits: { drink: true } }) && !logged({ sleep: null, habits: {} }))
 check('every habit has a painting', ['sleep', ...Object.keys(HABITS)].every(h => existsSync(new URL(`../art/habit-${h}.webp`, import.meta.url))))
 const blended = merge({ ...mine, sleep: null, habits: { drink: false } }, { ...both, createdAt: 3, sleep: 6.5, habits: { drink: true, stretch: true } })
 check('two entries for one day: the newer answer wins, and blanks are filled in', blended.sleep === 6.5 && JSON.stringify(blended.habits) === '{"drink":false,"stretch":true}')
+check('a tap never loses an old Drank', tapHabit({ drink: true }, 'drink').drink === false && tapHabit({ drink: false }, 'drink').drink === true)
+check('an old Drank is filled in too, even when nothing else is new', merge({ ...mine, createdAt: 5, updatedAt: 9 }, { ...mine, createdAt: 4, updatedAt: 8, habits: { drink: true } }).habits.drink === true)
 
 // The spirits
 check('every habit has a spirit, a painting of it awake, and lines for yes and no', Object.keys(HABITS).join() === Object.keys(SPIRITS).join() && Object.keys(HABITS).every(h => existsSync(new URL(`../art/spirit-${h}.webp`, import.meta.url)) && SPIRITS[h].yes.length > 3 && SPIRITS[h].no.length > 3))
@@ -257,7 +260,7 @@ check('worries stay out of search, the story and booklets', !search(jars(second)
 const diary = (n, on) => new Map(Array.from({ length: n }, (_, i) => { const date = addDays('2027-01-01', i); return [date, { ...answer(start(none, date, 'calm'), 0, `Day ${i}`), ...on(i) }] }))
 const names = days => patterns(days).found.map(p => p.name)
 const five = { drink: false, smoke: false, junk: false, stretch: true, work: true } // every habit there was before training
-check('a day from before training is blank for it, not a no', blank(five).join() === 'train' && !patterns(diary(40, i => ({ habits: i % 2 ? { ...five, train: true } : five, mood: i % 2 ? 'happy' : 'down' }))).found.some(p => p.name.startsWith('Training')))
+check('a day from before training is blank for it, not a no', blank(five).join() === 'read,train,water,clean,squats' && !patterns(diary(40, i => ({ habits: i % 2 ? { ...five, train: true } : five, mood: i % 2 ? 'happy' : 'down' }))).found.some(p => p.name.startsWith('Training')))
 check('training is compared like the rest', names(diary(40, i => ({ habits: { train: i % 2 === 0 }, mood: i % 2 ? 'down' : 'happy' }))).join() === 'Training and your mood')
 const rested = n => diary(n, i => ({ sleep: i % 2 ? 8 : 5.5, mood: i % 2 ? 'happy' : 'stressed' }))
 const [link] = patterns(rested(14)).found
@@ -333,7 +336,7 @@ check('the next save brings the failed one along', phone.disk.days.get('2026-12-
 // Backing up, losing the phone, restoring
 const jpeg = text => new Blob([text], { type: 'image/jpeg' })
 await putPhotos([{ id: 'one', large: jpeg('big picture'), small: jpeg('little') }])
-await save({ ...typing, free: text, photos: [{ id: 'one', w: 4, h: 3 }], drinks: { coffee: 2, tea: 1 }, sits: [{ at: 7, minutes: 10, quote: 'Be still', by: 'A book' }], sleep: 6.5, habits: { drink: false, stretch: true }, closer: 'Proud', worries: [{ at: 8, text: 'It rains', opens: '2027-01-24', ended: 'no' }, { at: 9, text: 'It snows', opens: '2027-02-24', ended: '' }], starred: true })
+await save({ ...typing, free: text, photos: [{ id: 'one', w: 4, h: 3 }], drinks: { coffee: 2, tea: 1 }, sits: [{ at: 7, minutes: 10, quote: 'Be still', by: 'A book' }], sleep: 6.5, habits: { stretch: true, drink: false }, closer: 'Proud', worries: [{ at: 8, text: 'It rains', opens: '2027-01-24', ended: 'no' }, { at: 9, text: 'It snows', opens: '2027-02-24', ended: '' }], starred: true })
 const file = await backupFile(), before = JSON.stringify([...days.values()])
 const next = newPhone()
 await load()
@@ -344,7 +347,7 @@ check('sittings come back too', days.get('2026-12-25').sits[0]?.quote === 'Be st
 check('the closer word comes back too', days.get('2026-12-25').closer === 'Proud')
 check('worries come back too, sealed or opened', days.get('2026-12-25').worries.map(w => w.text + w.ended).join() === 'It rainsno,It snows')
 check('stars come back too, and only where you put them', days.get('2026-12-25').starred === true && days.get('2026-12-24').starred === false)
-check('sleep and habits come back too, a no as a no', days.get('2026-12-25').sleep === 6.5 && JSON.stringify(days.get('2026-12-25').habits) === '{"drink":false,"stretch":true}')
+check('sleep and habits come back too, a no as a no', days.get('2026-12-25').sleep === 6.5 && JSON.stringify(days.get('2026-12-25').habits) === '{"stretch":true,"drink":false}')
 check('drinks come back too', tally(days.get('2026-12-25').drinks) === '2 coffees, 1 tea')
 check('pictures come back too', await (await getPhoto('one')).large.text() === 'big picture' && await (await getPhoto('one')).small.text() === 'little' && (await getPhoto('one')).large.type === 'image/jpeg')
 check('restoring twice changes nothing', (await restore(file)).changed === 0)
@@ -457,18 +460,18 @@ check('works offline', ['js', 'art', 'css', 'fonts', 'icons'].flatMap(folder).ev
 
 // The offline files come back whole after something else clears them
 let noSignal = false
-const offline = new Map(), heard = {}, asked = []
-const cache = { keys: async () => [...offline.keys()], match: async r => offline.get(r.url), addAll: async all => { if (noSignal) throw new Error('No signal'); all.forEach(r => { asked.push(r); offline.set(r.url, 'kept') }) } }
+const offline = new Map(), heard = {}, fetched = []
+const cache = { keys: async () => [...offline.keys()], match: async r => offline.get(r.url), addAll: async all => { if (noSignal) throw new Error('No signal'); all.forEach(r => { fetched.push(r); offline.set(r.url, 'kept') }) } }
 new Function('self', 'caches', 'location', 'Request', 'fetch', sw)({ addEventListener: (name, fn) => { heard[name] = fn } }, { open: async () => cache }, { origin: 'https://a.test' }, class { constructor(url) { this.url = url } }, async () => 'from the server')
 const opening = async mode => { const jobs = []; let page; heard.fetch({ request: { method: 'GET', url: 'https://a.test/', mode }, waitUntil: job => jobs.push(job), respondWith: r => { page = r } }); await Promise.all(jobs); return page }
 check('opens from the server when the files are gone', await opening('navigate') === 'from the server')
 check('and brings every one of them back', offline.size === listed.length + 1)
-const brought = asked.length
+const brought = fetched.length
 await opening('navigate')
-check('but only when some are missing', asked.length === brought)
+check('but only when some are missing', fetched.length === brought)
 offline.clear()
 await Promise.all([opening('navigate'), opening('navigate'), opening('navigate')])
-check('once, however often you tap', asked.length === brought * 2)
+check('once, however often you tap', fetched.length === brought * 2)
 offline.clear()
 noSignal = true
 await opening('navigate')

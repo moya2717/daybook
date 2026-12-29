@@ -13,8 +13,10 @@ const RARE = 3, MOST = 3
 // What a day can be split by. Each says yes, no, or nothing at all when you left it blank.
 const habit = (name, did, kind) => ({ name, on: `you ${did}`, off: 'you didn’t', of: day => day.habits[kind] })
 const HABIT_SIDES = {
-  drink: habit('Drinking', 'drank', 'drink'), smoke: habit('Smoking', 'smoked', 'smoke'), junk: habit('Junk food', 'ate junk', 'junk'),
+  read: habit('Reading', 'read', 'read'), smoke: habit('Smoking', 'smoked', 'smoke'), junk: habit('Junk food', 'ate junk', 'junk'),
   stretch: habit('Stretching', 'stretched', 'stretch'), train: habit('Training', 'trained', 'train'), work: habit('Important work', 'did important work', 'work'),
+  water: habit('Water', 'drank water', 'water'), clean: habit('Cleaning', 'cleaned', 'clean'), squats: habit('100 squats', 'did 100 squats', 'squats'),
+  drink: habit('Drinking', 'drank', 'drink'),
 }
 const sidesOf = list => ({ ...HABIT_SIDES, sleep: longNights(list), sit: sittings(list) })
 
@@ -43,9 +45,9 @@ const OUTCOMES = {
 // Which to compare. The last two kinds look at the day after, where a day's sleep is the night in between.
 const pair = (sides, outcome, when = 'On days', next = false) => sides.map(side => ({ side, outcome, when, next }))
 const PAIRS = [
-  ...pair(['sleep', 'sit', 'drink', 'smoke', 'junk', 'stretch', 'train', 'work'], 'mood'),
+  ...pair(['sleep', 'sit', 'drink', 'smoke', 'junk', 'stretch', 'train', 'work', 'read', 'water', 'clean', 'squats'], 'mood'),
   ...pair(['sleep', 'sit', 'stretch', 'train'], 'work'),
-  ...pair(['sit', 'drink', 'smoke', 'junk', 'stretch', 'train'], 'sleep', 'On # nights after', true),
+  ...pair(['sit', 'drink', 'smoke', 'junk', 'stretch', 'train', 'read', 'squats'], 'sleep', 'On # nights after', true),
   ...pair(['drink'], 'mood', 'On days after', true),
 ]
 

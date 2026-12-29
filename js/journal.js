@@ -1,6 +1,6 @@
 // What the app knows about your days: starting one, reading one, finding one, and bringing two copies together.
 import { freshest, GRATITUDE, KEEP_GOING, nextPrompt, NIGHTLY, PRIORITIES, REGULARS, WEEKLY } from './questions.js'
-import { blank } from './habits.js'
+import { answered } from './habits.js'
 import { most, tally } from './tea.js'
 
 // Every question you've been asked, oldest first, with the ones you just waved off at the end.
@@ -88,7 +88,7 @@ export function merge(mine, theirs) {
   const worries = [...last.worries, ...first.worries.filter(w => !last.worries.some(l => l.at === w.at))]
   const closer = last.closer || (first.mood === last.mood ? first.closer : ''), starred = last.starred || first.starred
   const more = missing.length || photos.length > last.photos.length || sits.length > last.sits.length || worries.length > last.worries.length || tally(drinks) !== tally(last.drinks)
-    || blank(habits).length < blank(last.habits).length || sleep !== last.sleep || closer !== last.closer || starred !== last.starred
+    || answered(habits) > answered(last.habits) || sleep !== last.sleep || closer !== last.closer || starred !== last.starred
   return more ? { ...last, photos, sits, worries, drinks, habits, sleep, closer, starred, free: [last.free.trim(), ...missing].filter(Boolean).join('\n\n') } : last
 }
 

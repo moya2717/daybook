@@ -53,13 +53,16 @@ const AGAIN = [
   ({ name, old }) => `The ${name} came back on the feast day of the ${old}. Lunch was very awkward.`,
 ]
 
+// Who tells it. The habits that came later aren't here, because a longer list would give every old week a new teller.
+const TELLERS = ['read', 'smoke', 'junk', 'stretch', 'train', 'work']
+
 // Every finished week's scripture, by the week's first day. A thing they haven't knelt to yet comes before an old one.
 export function scripture(chapters, today) {
   const verses = new Map(), known = []
   for (const { from, to, days } of chapters) {
     const [sign] = today < addDays(to, 2) || tender(days) ? [] : signs(days).sort((a, b) => known.includes(a.name) - known.includes(b.name))
     if (!sign) continue
-    const say = !known.length ? FIRST : turn(known.includes(sign.name) ? AGAIN : VERSES, from), spirit = turn(Object.keys(SPIRITS), from)
+    const say = !known.length ? FIRST : turn(known.includes(sign.name) ? AGAIN : VERSES, from), spirit = turn(TELLERS, from)
     verses.set(from, { spirit, text: say({ ...sign, old: known.at(-1) }), by: `The Book of You, as heard by ${SPIRITS[spirit].name.toLowerCase()}` })
     known.push(sign.name)
   }

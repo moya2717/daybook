@@ -18,7 +18,7 @@ import { LENGTHS, quoteFor, ring, wakeBell } from './sit.js'
 import { askedOn, due, end, ENDINGS, JAR_MOODS, reply, score, seal, sealAgain } from './jar.js'
 import { backThen, chapters, closest, ENOUGH, heavy, lastTime, often, sitting as compare } from './story.js'
 import { count, DRINKS, saying, tally, total } from './tea.js'
-import { blank, did, HABITS, HOURS, inHours, logged, noToTheRest, slept, tapHabit, tapHour } from './habits.js'
+import { answered, asked, blank, did, HABITS, HOURS, inHours, logged, noToTheRest, slept, tapHabit, tapHour } from './habits.js'
 import { reborn } from './reborn.js'
 import { scripture } from './faith.js'
 import { says, SPIRITS } from './spirits.js'
@@ -164,9 +164,9 @@ function checkIn(day, tapped) {
     <div class="hours">${HOURS.map(hour => hourButton(hour, sleep)).join('')}</div>
     <p>${sleep ? `${inHours(sleep)} hours. Tap again ${sleep % 1 ? 'to clear it' : `for ${inHours(sleep + .5)}`}.` : 'Tap one, or skip it.'}</p>
     <h2>Any of these ${now ? 'today' : 'that day'}?</h2>
-    <div class="habits">${Object.keys(HABITS).map(kind => habitButton(kind, habits[kind], asleep)).join('')}</div>
+    <div class="habits">${asked(habits).map(kind => habitButton(kind, habits[kind], asleep)).join('')}</div>
     ${!asleep && habits[tapped] !== undefined ? `<p class="says" role="status"><b>${SPIRITS[tapped].name}:</b> ${says(day, tapped)}</p>` : ''}
-    ${left ? `<div class="rest"><p>One tap for yes, two for no.</p><button class="quiet" data-act="rest">${left === Object.keys(HABITS).length ? 'None of these' : 'No to the rest'}</button></div>` : ''}`
+    ${left ? `<div class="rest"><p>One tap for yes, two for no.</p><button class="quiet" data-act="rest">${answered(habits) ? 'No to the rest' : 'None of these'}</button></div>` : ''}`
 }
 
 function hourButton(hour, sleep) {

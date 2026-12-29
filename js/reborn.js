@@ -32,6 +32,10 @@ const BAGGAGE = [
   [2, week => did(week, 'junk'), n => [`It ate junk on ${n} days, and three raccoons have asked for its autograph.`, `It ate junk on ${n} days and leaves a small trail of salt, like a wizard.`, `It ate junk on ${n} days and was buried in a paper bag, as it requested.`]],
   [2, week => did(week, 'drink'), n => [`It drank on ${n} days and owes a lamp an apology.`, `It drank on ${n} days and woke up wearing somebody else’s antlers.`, `It drank on ${n} days and is engaged to a coat rack. The coat rack has questions.`]],
   [2, week => did(week, 'smoke'), n => [`It smoked on ${n} days and keeps being mistaken for a small volcano.`, `It smoked on ${n} days, and the crows have filed one long complaint.`, `It smoked on ${n} days and had to be reborn twice. The first one coughed.`]],
+  [2, week => did(week, 'read'), n => [`It read on ${n} days and now corrects the menu.`, `It read on ${n} days and owes a library in another life.`, `It read on ${n} days and arrived as a sequel.`]],
+  [2, week => did(week, 'water'), n => [`It drank water on ${n} days and has been claimed by two rivers.`, `It drank water on ${n} days and sloshes when it is right.`, `It drank water on ${n} days. The plants stand up when it walks in.`]],
+  [2, week => did(week, 'clean'), n => [`It cleaned on ${n} days, and the dust has asked for a treaty.`, `It cleaned on ${n} days and found last week’s body behind the couch.`, `It cleaned on ${n} days and can see its next life in the floor.`]],
+  [2, week => did(week, 'squats'), n => [`It did 100 squats on ${n} days, and stairs now step aside.`, `It did 100 squats on ${n} days and can only leave rooms by jumping.`, `It did 100 squats on ${n} days. Its legs came back first.`]],
 ]
 const NO_BAGGAGE = ['It brought no luggage, and customs is suspicious.', 'It left no paperwork, so nobody can prove a thing.', 'It arrived with one shoe and will not say whose.']
 
