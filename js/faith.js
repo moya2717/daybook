@@ -3,7 +3,7 @@
 // They only ever see words on this list, so no name, no person and nothing private can become holy.
 import { addDays, weekday } from './dates.js'
 import { written } from './journal.js'
-import { LIGHTER } from './moods.js'
+import { lighter } from './moods.js'
 import { tender, turn } from './reborn.js'
 import { SPIRITS } from './spirits.js'
 import { heavy } from './story.js'
@@ -23,7 +23,7 @@ const thing = word => [word, word.replace(/s$/, ''), word.replace(/es$/, ''), wo
 export function signs(week) {
   const found = new Map()
   for (const day of week) {
-    if (!LIGHTER.includes(day.mood) || heavy(day)) continue
+    if (!lighter(day) || heavy(day)) continue
     for (const word of written(day).join('\n').toLowerCase().match(/\p{L}+/gu) || []) {
       const name = thing(word), sign = name && (found.get(name) || { name, day: weekday(day.date), n: 0 })
       if (sign) found.set(name, { ...sign, n: sign.n + 1 })

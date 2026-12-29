@@ -3,6 +3,7 @@
 import { addDays, weekday } from './dates.js'
 import { did, slept } from './habits.js'
 import { written } from './journal.js'
+import { moodsOf } from './moods.js'
 import { grave, often } from './story.js'
 import { total } from './tea.js'
 
@@ -47,7 +48,7 @@ const VERDICTS = {
 }
 
 // A week with real grief in it, or mostly low days, gets no joke.
-export const tender = week => week.some(d => d.mood === 'heartbroken' || grave(written(d).join('\n'))) || week.filter(d => d.mood === 'down').length * 2 >= week.length
+export const tender = week => week.some(d => moodsOf(d).includes('heartbroken') || grave(written(d).join('\n'))) || week.filter(d => moodsOf(d).includes('down')).length * 2 >= week.length
 
 // The same choice every time for the same week, and a new one the week after.
 export const turn = (list, from) => list[Math.floor(Date.parse(from) / 6048e5) % list.length]
@@ -63,7 +64,7 @@ export function reborn({ from, to, days: week }, today) {
   if (today < addDays(to, 2)) return { name: 'This week has died', text: 'Peacefully, on Saturday. What you come back as gets decided on Monday, when the clerk is in.' }
   const { mood } = often(week)[0], body = rest(week) + turn(BODIES[mood], from)
   const carried = BAGGAGE.map(([least, count, lines]) => ({ n: count(week), least, lines })).filter(b => b.n >= b.least).map(b => turn(b.lines(b.n), from))
-  const worst = week.findLast(d => BLAME.includes(d.mood))
+  const worst = week.findLast(d => moodsOf(d).some(mood => BLAME.includes(mood)))
   const verdict = mood === 'anxious' ? '' : worst ? turn(VERDICTS.rough, from)(weekday(worst.date)) : turn(VERDICTS.smooth, from)
   return { name: 'Reborn on Monday', text: `You came back as ${/^[aeiou]/.test(body) ? 'an' : 'a'} ${body}. ${turn(carried.length ? carried : NO_BAGGAGE, from)} ${verdict}`.trim() }
 }

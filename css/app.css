@@ -53,6 +53,17 @@ body:not([data-view]) nav { visibility: hidden }
 .hero .mood img { position: absolute; right: -14px; bottom: -6px; width: min(264px, 68%); animation: settle .6s ease-out }
 .hero .mood b { position: absolute; left: 0; bottom: 12px; font: 400 26px/1.1 var(--brush) }
 .hero .mood small { display: block; max-width: 6.5em; font-size: 20px; color: var(--soft) }
+.hero .before { position: absolute; z-index: 1; left: 14px; bottom: 72px; width: 72px; text-align: left; white-space: nowrap }
+.hero .before small { display: block; font-size: 15px; line-height: 1.2; color: var(--soft) }
+.sit { gap: 8px; margin: -4px 0 -6px; font: 400 20px/1.2 var(--brush); color: var(--ink) }
+.sit img { width: 34px }
+
+/* A part of the day, folded away */
+.fold summary { color: var(--ink); text-decoration: none }
+.fold b { font: 400 22px/1.3 var(--brush); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px }
+.fold span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--soft) }
+.fold[open] summary span { display: none }
+.fold > .page { padding-top: 12px }
 .closer img { width: 150px; margin: -8px auto -10px }
 .closer h2 { text-align: center }
 .closer .choices { grid-template-columns: repeat(2, 1fr) }
@@ -241,11 +252,10 @@ img:not([src]) { visibility: hidden }
 .next { position: relative; display: grid; place-items: center; background: var(--fill); color: var(--on-fill); text-decoration: none }
 .add { background: var(--sheet); color: var(--ink) }
 .quiet { position: relative; min-height: 44px; justify-self: start; display: flex; align-items: center; color: var(--soft); text-decoration: underline; text-underline-offset: 4px; text-align: left; cursor: pointer }
-[data-act=nightly] { font: 400 22px/1.3 var(--brush) }
 label input[type=file] { position: absolute; opacity: 0; width: 1px; height: 1px }
 label:focus-within:has(input[type=file]) { outline: 2px solid var(--red); outline-offset: 3px }
 .saved { color: var(--soft); font-size: 15px }
-.saved.failed { color: var(--red); font-weight: 650 }
+.saved.failed { position: fixed; z-index: 2; inset: env(safe-area-inset-top) 0 auto; padding: 12px 18px; background: var(--sheet); box-shadow: inset 0 -2px var(--red); color: var(--red); font-weight: 650 }
 .note { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 16px; border-radius: var(--torn); background: var(--sheet) }
 .note button { min-height: 44px; padding: 0 16px; color: var(--red); text-decoration: underline; text-underline-offset: 4px; white-space: nowrap }
 
@@ -259,6 +269,8 @@ label:focus-within:has(input[type=file]) { outline: 2px solid var(--red); outlin
 .calendar button:not([data-day]) { background: var(--blank) }
 .calendar button { position: relative }
 .calendar .ring { position: absolute; right: -2px; bottom: -2px; width: 46%; padding: 1px; border-radius: 50%; background: var(--paper) }
+.faces { position: relative }
+.faces img + img { position: absolute; top: -4px; right: -6px; width: 56% }
 .calendar .now { box-shadow: 0 0 0 2px var(--red) }
 .entry { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; gap: 12px; align-items: start; text-align: left; overflow-wrap: anywhere }
 .entry b { display: block; font: 400 19px/1.3 var(--brush) }

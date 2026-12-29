@@ -24,8 +24,15 @@ export const CLOSER = {
   grateful: ['Thankful', 'Touched', 'Lucky', 'Blessed', 'Humbled', 'Supported'],
   confused: ['Puzzled', 'Torn', 'Lost', 'Conflicted', 'Baffled', 'Disoriented'],
 }
-// The closest word a day has.
-export const felt = day => day.closer || MOODS[day.mood]
+// A day has one mood, and a second one if you picked it later on. Everything that counts moods counts both, and a day is only
+// as light as the heavier of the two.
+export const moodsOf = day => [...new Set([day.mood, day.later.mood].filter(Boolean))]
+export const lighter = day => moodsOf(day).every(mood => LIGHTER.includes(mood))
+export const latest = ({ mood, closer, later }) => later.mood ? later : { mood, closer }
+
+// The closest words a day has: "Rested", or "Rested then drained".
+const word = ({ mood, closer }) => closer || MOODS[mood]
+export const felt = day => [...new Set([word(day), day.later.mood && word(day.later)].filter(Boolean))].map((w, i) => i ? w.toLowerCase() : w).join(' then ')
 
 export const painting = mood => `art/${mood}.webp`
 export const large = mood => `<img src="${painting(mood)}" width="800" height="800" alt="${MOODS[mood]}">`

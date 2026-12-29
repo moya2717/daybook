@@ -1,8 +1,8 @@
 import { days, erase, keep, load, onSaving, putPhotos, save } from './store.js'
-import { addDays, addMonths, calendarDay, isEvening, longDate, monthName, parse, period, shortDate, today, weekday } from './dates.js'
-import { answer, askAgain, between, changeMood, excerpt, gist, hangAgain, keepGoing, lately, newestFirst, putBack, search, starred, start, wordsIn } from './journal.js'
+import { addDays, addMonths, calendarDay, longDate, monthName, parse, partOf, period, shortDate, today, weekday } from './dates.js'
+import { answer, askAgain, between, changeLater, changeMood, excerpt, gist, hangAgain, keepGoing, lately, newestFirst, putBack, search, starred, start, wordsIn } from './journal.js'
 import { backupFile, changedSince, handOver, lastBackup, restore } from './backup.js'
-import { CLOSER, felt, large, LIGHTER, MOODS, small } from './moods.js'
+import { CLOSER, felt, large, latest, lighter, MOODS, moodsOf, small } from './moods.js'
 import { address, fill, forget, takeIn } from './photos.js'
 import { NIGHTLY, PRIORITIES, WEEKLY } from './questions.js'
 import { makeBooklet } from './booklet.js'
@@ -29,13 +29,13 @@ const $ = (selector, root = document) => root.querySelector(selector)
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
 const plural = (n, one, many = one + 's') => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
 
-// Where you are: which screen, which day, the list you came from, the questions you waved off, the pictures
-// you're picking, and which page and month you're looking back on.
-const ui = { view: 'day', date: today(), opened: today(), from: null, skipped: [], picking: false, picks: null, tab: 'days', month: today().slice(0, 7), chapter: -1, query: '', stars: false, book: period('month', today()) }
+// Where you are: which screen, which day and part of it, the list you came from, the questions you waved off, what you've
+// unfolded, which mood or pictures you're picking, and which page and month you're looking back on.
+const ui = { view: 'day', date: today(), opened: today(), part: '', from: null, skipped: [], unfolded: new Set(), picking: '', picks: null, tab: 'days', month: today().slice(0, 7), chapter: -1, query: '', stars: false, book: period('month', today()) }
 
 function show(view, change = {}) {
   $('#sheet').close() // a question about the last page has no place on this one
-  Object.assign(ui, { view, picking: false, picks: null }, change)
+  Object.assign(ui, { view, picking: '', picks: null }, change)
   forget()
   render()
   scrollTo(0, 0)
@@ -43,7 +43,7 @@ function show(view, change = {}) {
   bird?.replaceWith(bird.cloneNode()) // a new one, so it comes flying in again
 }
 
-const openDay = date => show('day', { date, skipped: [] })
+const openDay = date => show('day', { date, skipped: [], unfolded: new Set() })
 
 // Undo may come from another day or page by now. It goes back to its own, and stays put if that's where you are.
 function undone(day) {
@@ -54,6 +54,7 @@ function undone(day) {
 function render() {
   const day = days.get(ui.date)
   document.body.dataset.view = ui.view
+  ui.part = partOf()
   $('#app').innerHTML = ui.view === 'back' ? lookBack() : ui.view === 'booklet' ? booklet() : ui.view === 'safe' ? keepSafe() : wayBack() + (day && !ui.picking ? dayPage(day) : moodPage(day))
   fill($('#app'))
   const at = ui.view === 'safe' || ui.view === 'day' && ui.date === today() ? ui.view : 'back'
@@ -75,37 +76,76 @@ const garden = name => `<img class="garden ${name}" src="art/garden-${name}.webp
 
 const STAR = '<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.3 2.6 L14.9 8.9 L21.7 9.3 L16.5 13.8 L18.3 20.6 L12.1 16.9 L6.3 20.8 L7.8 14 L2.5 9.6 L9.4 8.9 Z"/></svg>'
 
+// The mood you woke up with, or came in with, and later on how it changed.
 function moodPage(day) {
-  const late = ui.date === today() && ui.date !== calendarDay()
+  const later = ui.picking === 'later', picked = later ? day.later.mood : day?.mood, now = ui.date === today()
+  const late = now && ui.date !== calendarDay()
   return `<header>${heading()}${arrows()}</header>${garden('today')}
-    <section class="page">${surprise(day)}<h2>What mood ${ui.date === today() ? 'are you in' : 'were you in'}?</h2>
+    <section class="page">${day ? '' : surprise()}<h2>${later ? `How ${now ? 'do you feel now' : 'did you feel later'}` : `What mood ${now && !day?.later.mood ? 'are' : 'were'} you in`}?</h2>
       ${late ? `<p class="late">It’s past midnight, so this is still ${weekday(ui.date)}. The right arrow starts ${weekday(calendarDay())}.</p>` : ''}
-      <div class="moods">${Object.keys(MOODS).map(m => `<button data-act="mood" data-mood="${m}" ${day?.mood === m ? 'aria-pressed="true"' : ''}>${small(m)}<b aria-hidden="true">${MOODS[m]}</b></button>`).join('')}</div>
+      <div class="moods">${Object.keys(MOODS).map(m => `<button data-act="mood" data-mood="${m}" ${picked === m ? 'aria-pressed="true"' : ''}>${small(m)}<b aria-hidden="true">${MOODS[m]}</b></button>`).join('')}</div>
+      ${day ? '<button class="quiet" data-act="leave-mood">Leave it as it is</button>' : ''}
+      ${later && picked ? '<button class="quiet" data-act="mood" data-mood="">Take this mood off</button>' : ''}
+      ${day && !later ? '<button class="quiet" data-act="ask-erase">Delete this entry</button>' : ''}
     </section>`
 }
 
+// How you feel, what this part of the day is for, what came back or came out of it, and the old goat has the last word.
 function dayPage(day) {
+  const { mood, closer } = latest(day), changed = Boolean(day.later.mood), now = ui.date === today()
   return `<header class="hero">${heading()}${arrows()}
       <button class="star" data-act="star" aria-pressed="${day.starred}" aria-label="Star this day">${STAR}</button>
-      <button class="mood" data-act="change-mood" aria-label="${MOODS[day.mood]}. Change your mood">${large(day.mood)}<b>${MOODS[day.mood]}${day.closer && `<small>${esc(day.closer.toLowerCase())}</small>`}</b></button></header>
+      <button class="mood" data-act="change-mood" data-which="${changed ? 'later' : 'first'}" aria-label="${MOODS[mood]}. Change your mood">${large(mood)}<b>${MOODS[mood]}${closer && `<small>${esc(closer.toLowerCase())}</small>`}</b></button>
+      ${changed ? `<button class="before" data-act="change-mood" data-which="first" aria-label="${MOODS[day.mood]} before that. Change it">${small(day.mood)}<small>${esc((day.closer || MOODS[day.mood]).toLowerCase())}, then</small></button>` : ''}</header>
     <section class="page">
+      ${now ? '<button class="quiet sit" data-act="sit"><img src="art/enso.webp" width="640" height="640" alt="">Meditate</button>' : ''}
       <div class="cups" id="cups">${cups(day)}</div>
       <div class="pictures" id="pictures">${pictures(day)}</div>
-      ${day.asks.map((a, i) => (a.q === PRIORITIES ? lastNight() : '') + (a.q === NIGHTLY && tooEarly(a) ? CLOSED : box(i, a.q, a.a)) + (i === lately(day) ? whatNext(a.a.trim()) : '')).join('')}
-      ${box('free', 'Free thought', day.free)}
-      <div class="check-in" id="check-in">${checkIn(day)}</div>
+      ${partsOf(day)}
       <label class="next add" id="adding">Add pictures<input type="file" id="add" accept="image/*" multiple></label>
       ${surprise(day)}
       ${echo(day)}
-      <figure class="master"><img src="art/tea-master.webp" width="600" height="600" alt="An old mountain goat in a robe, holding a cup of tea"><blockquote>${saying(day)}</blockquote></figure>
-      ${ui.date === today() && JAR_MOODS.includes(day.mood) ? '<button class="next add" data-act="jar">Put a worry in the jar</button>' : ''}
-      ${ui.date === today() ? '<button class="next add" data-act="sit">Meditate for a while</button>' : ''}
+      ${now && JAR_MOODS.includes(mood) ? '<button class="next add" data-act="jar">Put a worry in the jar</button>' : ''}
       ${day.worries.map(w => inTheJar(day, w)).join('')}
       ${day.sits.map(sitting).join('')}
-      <p class="saved" id="saved" role="status">Saved on this phone</p>
       ${remind()}
-      <button class="quiet erase" data-act="ask-erase">Delete this entry</button>
+      <p class="saved" id="saved" role="status">Saved on this phone</p>
+      <figure class="master"><img src="art/tea-master.webp" width="600" height="600" alt="An old mountain goat in a robe, holding a cup of tea"><blockquote>${saying({ date: day.date, mood })}</blockquote></figure>
     </section>`
+}
+
+// Today opens on the part you're in. The morning folds up at noon, and the check-in waits behind its name until evening,
+// unless you've started it. Any other day has all of it open, in order.
+function partsOf(day) {
+  const folded = fold('morning', thisMorning(day), morning(day)), evening = nightly(day) + habitsOf(day), since = day.later.mood || day.later.text
+  if (ui.date !== today()) return morning(day) + (since ? later(day) : fold('later', '<b>Later that day</b>', later(day))) + evening
+  const night = answered(day.habits) || day.asks.some(a => a.q === NIGHTLY && a.a) ? evening : fold('night', '<b>Nightly check-in</b>', evening)
+  return {
+    morning: morning(day) + (since ? later(day) : '') + night,
+    afternoon: later(day) + folded + night,
+    evening: nightly(day) + later(day) + habitsOf(day) + folded,
+  }[partOf()]
+}
+
+const morning = day => `<div class="check-in" id="sleep">${sleepOf(day)}</div>
+  ${day.asks.map((a, i) => a.q === NIGHTLY ? '' : (a.q === PRIORITIES ? lastNight() : '') + box(i, a.q, a.a) + (i === lately(day) ? whatNext(a.a.trim()) : '')).join('')}
+  ${box('free', 'Free thought', day.free)}`
+const nightly = day => day.asks.map((a, i) => a.q === NIGHTLY ? box(i, a.q, a.a) : '').join('')
+
+// A place of its own for the rest of the day, and a second mood if the first has worn off. A day you only just began doesn't ask.
+function later(day) {
+  const now = ui.date === today(), fresh = now && partOf(new Date(day.createdAt)) === partOf()
+  return `${day.later.mood || fresh ? '' : `<button class="next add" data-act="change-mood" data-which="later">${now ? 'Feeling different now?' : 'Did your mood change?'}</button>`}
+    ${box('later', now ? 'How’s your day going?' : 'Later that day', day.later.text)}`
+}
+
+// Waits behind its name. Once you've opened it, it stays open.
+const fold = (name, title, inside) => `<details class="fold" data-fold="${name}" ${ui.unfolded.has(name) ? 'open' : ''}><summary>${title}</summary><div class="page">${inside}</div></details>`
+
+// The morning with a line for each thing you kept in it.
+function thisMorning(day) {
+  const lines = [day.sleep !== null && `Slept ${inHours(day.sleep)} hours`, ...day.asks.filter(a => a.q !== NIGHTLY).map(a => a.a), day.free].filter(line => line && line.trim()).map(line => line.trim().replace(/\s*\n\s*/g, ', '))
+  return `<b>This morning${lines.length ? '' : '’s questions'}</b>${lines.map(line => `<span>${esc(line)}</span>`).join('')}`
 }
 
 // A faint line above today's priorities, when there's something to carry.
@@ -117,15 +157,6 @@ function lastNight() {
 const whatNext = answered => `<button class="next" data-act="keep-going" ${answered ? '' : 'hidden'}>Help me keep going</button>
   <button class="quiet" data-act="another" ${answered ? 'hidden' : ''}>Ask me something else</button>`
 
-// The nightly question waits behind its name until evening. Tap to answer it sooner.
-const CLOSED = '<button class="quiet" data-act="nightly">Nightly check-in</button>'
-const tooEarly = night => ui.date === today() && !isEvening() && !night.a
-function openNightly() {
-  const i = days.get(ui.date).asks.findIndex(a => a.q === NIGHTLY)
-  $('[data-act=nightly]').outerHTML = box(i, NIGHTLY, '')
-  return $(`#box-${i}`)
-}
-
 const minutes = n => plural(n, 'minute')
 const sitting = s => `<figure class="sat">${s.spirit ? awake(s.spirit) : '<img src="art/enso.webp" width="640" height="640" alt="">'}<figcaption><b>Meditated for ${minutes(s.minutes)}</b><q>${esc(s.quote)}</q><cite>${esc(s.by)}</cite></figcaption></figure>`
 
@@ -133,7 +164,7 @@ const sitting = s => `<figure class="sat">${s.spirit ? awake(s.spirit) : '<img s
 // day, or else what you wrote a year, a month or a week ago.
 function surprise(day) {
   if (ui.date !== today() || askedOn(days, today())) return ''
-  const ripe = (!day || LIGHTER.includes(day.mood)) && due(days, today()), back = backThen(days, today())
+  const ripe = (!day || lighter(day)) && due(days, today()), back = backThen(days, today())
   return ripe ? jarred(ripe, 'The jar is rattling', `A worry from ${shortDate(ripe.day.date)} wants out.`) : back ? entry(back.day, { name: back.when }) : ''
 }
 
@@ -158,13 +189,17 @@ const cups = day => Object.keys(DRINKS).map(kind => {
     ${n ? `<button class="less" data-act="drink" data-kind="${kind}" data-by="-1" aria-label="Take one ${name} away">−</button>` : ''}</div>`
 }).join('')
 
-// Sleep, then the habits. The words underneath say what the next tap does. A habit you just answered may answer back.
+// Sleep in the morning and habits at night. The words underneath say what the next tap does.
+const sleepOf = ({ sleep }) => `<h2>Hours slept ${ui.date === today() ? 'last night' : 'the night before'}</h2>
+  <div class="hours">${HOURS.map(hour => hourButton(hour, sleep)).join('')}</div>
+  <p>${sleep ? `${inHours(sleep)} hours. Tap again ${sleep % 1 ? 'to clear it' : `for ${inHours(sleep + .5)}`}.` : 'Tap one, or skip it.'}</p>`
+
+const habitsOf = day => `<div class="check-in" id="habits">${checkIn(day)}</div>`
+
+// A habit you just answered may answer back.
 function checkIn(day, tapped) {
-  const { sleep, habits } = day, left = blank(habits).length, now = ui.date === today(), asleep = heavy(day)
-  return `<h2>Hours slept ${now ? 'last night' : 'the night before'}</h2>
-    <div class="hours">${HOURS.map(hour => hourButton(hour, sleep)).join('')}</div>
-    <p>${sleep ? `${inHours(sleep)} hours. Tap again ${sleep % 1 ? 'to clear it' : `for ${inHours(sleep + .5)}`}.` : 'Tap one, or skip it.'}</p>
-    <h2>Any of these ${now ? 'today' : 'that day'}?</h2>
+  const { habits } = day, left = blank(habits).length, asleep = heavy(day)
+  return `<h2>Any of these ${ui.date === today() ? 'today' : 'that day'}?</h2>
     <div class="habits">${asked(habits).map(kind => habitButton(kind, habits[kind], asleep)).join('')}</div>
     ${!asleep && habits[tapped] !== undefined ? `<p class="says" role="status"><b>${SPIRITS[tapped].name}:</b> ${says(day, tapped)}</p>` : ''}
     ${left ? `<div class="rest"><p>One tap for yes, two for no.</p><button class="quiet" data-act="rest">${answered(habits) ? 'No to the rest' : 'None of these'}</button></div>` : ''}`
@@ -189,8 +224,11 @@ const remind = () => changedSince(lastBackup()) >= 7 ? `<div class="note"><p>${p
 
 const kept = day => [day.sleep !== null && `slept ${inHours(day.sleep)} hours`, ...Object.keys(HABITS).filter(kind => day.habits[kind]).map(kind => HABITS[kind][1]), day.sits.length && 'meditated'].filter(Boolean).join(', ')
 
+// The day's mood, with a second one looking over its shoulder.
+const faces = day => `<span class="faces">${moodsOf(day).map(small).join('')}</span>`
+
 // A day in brief: how it felt, a line of yours, and what else you kept. A tap opens all of it.
-const entry = (day, { query, name = shortDate(day.date) } = {}) => `<button class="entry" data-act="day" data-date="${day.date}">${small(day.mood)}
+const entry = (day, { query, name = shortDate(day.date) } = {}) => `<button class="entry" data-act="day" data-date="${day.date}">${faces(day)}
   <span><b>${name}, ${esc(felt(day).toLowerCase())}${day.starred ? STAR : ''}</b>${esc(query ? excerpt(day, query) : gist(day))}<small>${kept(day)}</small></span>${day.photos.length ? `<img data-photo="${day.photos[0].id}" data-size="small" alt="">` : ''}</button>`
 
 function type(el) {
@@ -384,7 +422,7 @@ function mountain() {
 
 function square(date) {
   const day = days.get(date), number = Number(date.slice(8)), label = `${shortDate(date)}${day ? ', ' + felt(day) : ''}${day?.sits.length ? ', meditated' : ''}`
-  return `<button data-act="day" data-date="${date}" aria-label="${label}" ${day ? 'data-day' : ''} ${date > calendarDay() ? 'disabled' : ''} ${date === today() ? 'class="now"' : ''}>${day ? small(day.mood) : number}${day?.sits.length ? `<img class="ring" src="art/enso.webp" alt="">` : ''}</button>`
+  return `<button data-act="day" data-date="${date}" aria-label="${label}" ${day ? 'data-day' : ''} ${date > calendarDay() ? 'disabled' : ''} ${date === today() ? 'class="now"' : ''}>${day ? faces(day) : number}${day?.sits.length ? `<img class="ring" src="art/enso.webp" alt="">` : ''}</button>`
 }
 
 // ---------- Your badges ----------
@@ -536,24 +574,29 @@ const actions = {
   stars: el => { ui.stars = !ui.stars; el.setAttribute('aria-pressed', ui.stars); $('#found').innerHTML = results(); fill($('#found')) },
   month: ({ dataset: { by, to } }) => { ui.month = to || addMonths(ui.month, Number(by)); render(); if (to) $('.pond').scrollIntoView({ block: 'center' }) },
   mood: el => {
-    const day = days.get(ui.date), mood = el.dataset.mood
-    save(day ? changeMood(days, day, mood) : start(days, ui.date, mood))
+    const day = days.get(ui.date), { mood } = el.dataset, later = ui.picking === 'later'
+    save(later ? changeLater(day, mood) : day ? changeMood(days, day, mood) : start(days, ui.date, mood))
     openDay(ui.date)
-    askCloser(days.get(ui.date))
+    if (mood) askCloser(later ? days.get(ui.date).later : days.get(ui.date), later)
   },
-  closer: el => { save({ ...days.get(ui.date), closer: el.dataset.word }); actions.close(); render() },
+  'leave-mood': () => openDay(ui.date),
+  closer: ({ dataset: { word, later } }) => {
+    const day = days.get(ui.date)
+    save(later ? { ...day, later: { ...day.later, closer: word } } : { ...day, closer: word })
+    actions.close()
+    render()
+  },
   drink: ({ dataset: { kind, by } }) => {
     const day = days.get(ui.date), n = (day.drinks[kind] || 0) + Number(by)
     save({ ...day, drinks: { ...day.drinks, [kind]: n } })
     $('#cups').innerHTML = cups(days.get(ui.date))
     $(`#cups [data-kind=${kind}]`).focus()
   },
-  slept: ({ dataset: { hour } }) => check({ sleep: tapHour(days.get(ui.date).sleep, Number(hour)) }, `[data-hour="${hour}"]`),
-  habit: ({ dataset: { kind } }) => check({ habits: tapHabit(days.get(ui.date).habits, kind) }, `[data-kind=${kind}]`, kind),
-  rest: () => check({ habits: noToTheRest(days.get(ui.date).habits) }, '.habits button'),
-  'change-mood': () => { ui.picking = true; render(); scrollTo(0, 0) },
+  slept: ({ dataset: { hour } }) => check({ sleep: tapHour(days.get(ui.date).sleep, Number(hour)) }, `#sleep [data-hour="${hour}"]`),
+  habit: ({ dataset: { kind } }) => check({ habits: tapHabit(days.get(ui.date).habits, kind) }, `#habits [data-kind=${kind}]`, kind),
+  rest: () => check({ habits: noToTheRest(days.get(ui.date).habits) }, '#habits button'),
+  'change-mood': el => { ui.picking = el.dataset.which; render(); scrollTo(0, 0) },
   'keep-going': () => { const day = keepGoing(days, days.get(ui.date)); ui.skipped = []; save(day); render(); $(`#box-${lately(day)}`).focus() },
-  nightly: () => openNightly().focus(),
   another: () => {
     const day = days.get(ui.date)
     ui.skipped.push(day.asks[lately(day)].q)
@@ -658,16 +701,17 @@ const actions = {
   close: () => $('#sheet').close(),
 }
 
-const askCloser = ({ mood, closer }) => sheet(`${small(mood)}<h2>${MOODS[mood]}. Is there a closer word?</h2>
-  <div class="choices">${CLOSER[mood].map(word => `<button data-act="closer" data-word="${word}" aria-pressed="${closer === word}">${word}</button>`).join('')}</div>
-  <button class="quiet" data-act="closer" data-word="">Just ${MOODS[mood].toLowerCase()}</button>`, 'closer')
+const askCloser = ({ mood, closer }, later) => sheet(`${small(mood)}<h2>${MOODS[mood]}. Is there a closer word?</h2>
+  <div class="choices">${CLOSER[mood].map(word => `<button data-act="closer" data-word="${word}" ${later ? 'data-later="yes"' : ''} aria-pressed="${closer === word}">${word}</button>`).join('')}</div>
+  <button class="quiet" data-act="closer" data-word="" ${later ? 'data-later="yes"' : ''}>Just ${MOODS[mood].toLowerCase()}</button>`, 'closer')
 
 // Keeps a tap on sleep or a habit, and leaves you on the button you tapped.
 function check(change, tapped, kind) {
   const before = new Map(days), day = { ...days.get(ui.date), ...change }
   save(day)
-  $('#check-in').innerHTML = checkIn(day, kind)
-  $('#check-in ' + tapped).focus({ preventScroll: true })
+  $('#sleep').innerHTML = sleepOf(day)
+  $('#habits').innerHTML = checkIn(day, kind)
+  $(tapped).focus({ preventScroll: true })
   const won = heavy(day) ? [] : justEarned(before, days, today())
   if (won.length) cheer(won)
 }
@@ -711,6 +755,12 @@ document.addEventListener('change', e => {
   if (e.target.id === 'add' && e.target.files.length) addPictures(e.target)
 })
 
+document.addEventListener('toggle', ({ target }) => {
+  const { fold } = target.dataset
+  if (fold) ui.unfolded[target.open ? 'add' : 'delete'](fold)
+  if (fold === 'morning') $('summary', target).innerHTML = thisMorning(days.get(ui.date)) // you may have written more in it
+}, true)
+
 // The bar at the bottom steps aside while you write.
 document.addEventListener('focusin', e => document.body.classList.toggle('typing', e.target.matches('textarea')))
 document.addEventListener('focusout', () => document.body.classList.remove('typing'))
@@ -720,11 +770,13 @@ onSaving(state => {
   if (el) { el.textContent = { saving: 'Saving…', saved: 'Saved on this phone', failed: 'Not saved. Your phone may be full. Copy your words before you close the app.' }[state]; el.classList.toggle('failed', state === 'failed') }
 })
 
-// Coming back in the evening opens the nightly question if it was still closed. Coming back tomorrow opens tomorrow, but only if you were on today when you left, and not over a worry you're still writing.
+// Coming back later in the day, today turns to the part you're in, unless you're in the middle of something. Coming back
+// tomorrow opens tomorrow, but only if you were on today when you left, and not over a worry you're still writing.
 document.addEventListener('visibilitychange', () => {
   if (sit) { if (!document.hidden) { stayAwake(); tick() } return }
-  if (!document.hidden && isEvening() && $('[data-act=nightly]')) openNightly()
-  if (document.hidden || ui.opened === today() || $('#sheet[open] #worry')?.value.trim()) return
+  if (document.hidden) return
+  if (ui.view === 'day' && ui.date === today() && ui.part !== partOf() && !ui.picking && !document.querySelector('.typing, .busy, dialog[open]')) openDay(ui.date)
+  if (ui.opened === today() || $('#sheet[open] #worry')?.value.trim()) return
   if (ui.view === 'day' && ui.date === ui.opened) actions.show({ dataset: { view: 'day' } })
   ui.opened = today()
 })

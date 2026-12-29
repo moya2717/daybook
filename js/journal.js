@@ -7,7 +7,7 @@ import { most, tally } from './tea.js'
 const asked = (days, skipped = []) => [...newestFirst(days).reverse().flatMap(day => day.asks.map(a => a.q)), ...skipped]
 
 // Everything a day can hold besides its mood and words, before you've touched it. Days from older versions get what they're missing from here.
-export const UNTOUCHED = { closer: '', photos: [], drinks: {}, sits: [], sleep: null, habits: {}, worries: [], starred: false }
+export const UNTOUCHED = { closer: '', photos: [], drinks: {}, sits: [], sleep: null, habits: {}, worries: [], starred: false, later: { mood: '', closer: '', text: '' } }
 export const start = (days, date, mood) => ({ date, mood, asks: [GRATITUDE, PRIORITIES, nextPrompt(mood, asked(days)), NIGHTLY].map(q => ({ q, a: '' })), free: '', ...UNTOUCHED })
 
 // Where the day's own questions have got to, among the ones every day asks. Days from older versions have fewer of those, or none.
@@ -26,22 +26,24 @@ export function changeMood(days, day, mood) {
   const others = new Map([...days].filter(([date]) => date !== day.date))
   return onItsOwn(day) && mood !== day.mood ? swap(now, nextPrompt(mood, asked(others))) : now
 }
+// How you felt later on. The morning's mood and its question stay as they were.
+export const changeLater = (day, mood) => ({ ...day, later: { ...day.later, mood, closer: mood === day.later.mood ? day.later.closer : '' } })
 export const keepGoing = (days, day) => ({ ...day, asks: insert(day.asks, lately(day) + 1, { q: freshest(KEEP_GOING, asked(days)), a: '' }) })
 
-// A box on the page is one of the day's questions, by its number, or 'free'.
-export const wordsIn = (day, box) => box === 'free' ? day.free : day.asks[box].a
-export const answer = (day, box, text) => box === 'free' ? { ...day, free: text } : { ...day, asks: day.asks.map((ask, i) => i === Number(box) ? { ...ask, a: text } : ask) }
+// A box on the page is one of the day's questions, by its number, or 'free', or what you wrote 'later'.
+export const wordsIn = (day, box) => box === 'free' ? day.free : box === 'later' ? day.later.text : day.asks[box].a
+export const answer = (day, box, text) => box === 'free' ? { ...day, free: text } : box === 'later' ? { ...day, later: { ...day.later, text } } : { ...day, asks: day.asks.map((ask, i) => i === Number(box) ? { ...ask, a: text } : ask) }
 
 // For Undo: the day may have moved on, so an answer finds its own question again, or brings it along, and never lands on another's.
 export function putBack(day, was, box) {
-  if (box === 'free') return answer(day, box, was.free)
+  if (!was.asks[box]) return answer(day, box, wordsIn(was, box))
   const lost = was.asks[box], at = day.asks.findIndex(ask => ask.q === lost.q)
   return at < 0 ? { ...day, asks: insert(day.asks, box, lost) } : answer(day, at, lost.a)
 }
 export const hangAgain = (day, photo, at) => ({ ...day, photos: insert(day.photos, at, photo) })
 const insert = (list, at, one) => [...list.slice(0, at), one, ...list.slice(at)]
 
-export const written = day => [...day.asks.map(a => a.a), day.free].filter(t => t.trim())
+export const written = day => [...day.asks.map(a => a.a), day.free, day.later.text].filter(t => t.trim())
 export const newestFirst = days => [...days.values()].sort((a, b) => b.date.localeCompare(a.date))
 
 const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/[’‘]/g, "'").toLowerCase()
@@ -51,7 +53,7 @@ const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/[’‘]/g
 export function search(days, query) {
   const words = plain(query).split(/\s+/).filter(Boolean)
   return words.length ? newestFirst(days).filter(day => {
-    const text = plain([...day.asks.filter(a => a.a.trim()).flatMap(a => REGULARS.includes(a.q) ? a.a : [a.q, a.a]), day.free].join('\n'))
+    const text = plain([...day.asks.filter(a => a.a.trim()).flatMap(a => REGULARS.includes(a.q) ? a.a : [a.q, a.a]), day.free, day.later.text].join('\n'))
     return words.every(w => text.includes(w))
   }) : []
 }
@@ -87,9 +89,10 @@ export function merge(mine, theirs) {
   const drinks = most(last.drinks, first.drinks), habits = { ...first.habits, ...last.habits }, sleep = last.sleep ?? first.sleep
   const worries = [...last.worries, ...first.worries.filter(w => !last.worries.some(l => l.at === w.at))]
   const closer = last.closer || (first.mood === last.mood ? first.closer : ''), starred = last.starred || first.starred
+  const added = first.later.text.trim(), later = { ...(last.later.mood ? last.later : first.later), text: added && !has.includes(added) ? [last.later.text.trim(), added].filter(Boolean).join('\n\n') : last.later.text }
   const more = missing.length || photos.length > last.photos.length || sits.length > last.sits.length || worries.length > last.worries.length || tally(drinks) !== tally(last.drinks)
-    || answered(habits) > answered(last.habits) || sleep !== last.sleep || closer !== last.closer || starred !== last.starred
-  return more ? { ...last, photos, sits, worries, drinks, habits, sleep, closer, starred, free: [last.free.trim(), ...missing].filter(Boolean).join('\n\n') } : last
+    || answered(habits) > answered(last.habits) || sleep !== last.sleep || closer !== last.closer || starred !== last.starred || later.mood !== last.later.mood || later.text !== last.later.text
+  return more ? { ...last, photos, sits, worries, drinks, habits, sleep, closer, starred, later, free: [last.free.trim(), ...missing].filter(Boolean).join('\n\n') } : last
 }
 
 export const starred = days => newestFirst(days).filter(day => day.starred).reverse()

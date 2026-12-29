@@ -45,6 +45,7 @@ const tidy = d => ({
   habits: Object.fromEntries(Object.keys(HABITS).filter(k => typeof d.habits?.[k] === 'boolean').map(k => [k, d.habits[k]])),
   worries: (Array.isArray(d.worries) ? d.worries : []).filter(w => w?.at > 0 && text(w.text) && isDate(w.opens)).map(w => ({ at: Number(w.at), text: w.text, opens: w.opens, ended: Object.hasOwn(ENDINGS, w.ended) ? w.ended : '' })),
   starred: d.starred === true,
+  later: { mood: Object.hasOwn(MOODS, d.later?.mood) ? d.later.mood : '', closer: text(d.later?.closer), text: text(d.later?.text) },
   createdAt: Number(d.createdAt) || 1, updatedAt: Number(d.updatedAt) || 1,
 })
 

@@ -1,7 +1,7 @@
 // Your days as a small book: a PDF made on the phone, half-letter pages, so it reads well on a screen and prints two
 // pages to a sheet. Each page is painted on a canvas and stored as a picture, so it looks the same everywhere.
 import { longDate, weekday } from './dates.js'
-import { felt, painting } from './moods.js'
+import { felt, moodsOf, painting } from './moods.js'
 import { WEEKLY } from './questions.js'
 import { openLarge } from './photos.js'
 import { tally } from './tea.js'
@@ -53,14 +53,16 @@ export function layOut(days, title, measure) {
   days.forEach((day, i) => {
     // A day's name never sits alone at the foot of a page.
     if (i) { y += 26; room(150) }
-    page.push({ kind: 'art', src: painting(day.mood), x: PAGE.w - EDGE.x - 74, y: y - 8, w: 74, h: 74 })
+    const moods = moodsOf(day), size = moods.length > 1 ? 58 : 74
+    moods.forEach((mood, i) => page.push({ kind: 'art', src: painting(mood), x: PAGE.w - EDGE.x - size * (moods.length - i), y: y - 8, w: size, h: size }))
     page.push({ kind: 'text', text: weekday(day.date), x: EDGE.x, y: y + 24, font: `26px ${BRUSH}`, color: INK })
-    page.push({ kind: 'text', text: `${longDate(day.date)}  ·  ${felt(day)}`, x: EDGE.x, y: y + 42, font: `10px ${BRUSH}`, color: SOFT })
-    if (tally(day.drinks)) page.push({ kind: 'text', text: tally(day.drinks), x: EDGE.x, y: y + 57, font: `10px ${BRUSH}`, color: SOFT })
-    y += 70
+    const under = [...(moods.length > 1 ? [longDate(day.date), felt(day)] : [`${longDate(day.date)}  ·  ${felt(day)}`]), tally(day.drinks)].filter(Boolean)
+    under.forEach((text, i) => page.push({ kind: 'text', text, x: EDGE.x, y: y + 42 + 15 * i, font: `10px ${BRUSH}`, color: SOFT }))
+    y += 70 + 15 * Math.max(0, under.length - 2)
     rows(day.photos, WIDTH).forEach(row => { room(row.h + 8); row.photos.forEach(p => page.push({ kind: 'photo', ...p, x: EDGE.x + p.x, y })); y += row.h + 8 })
     day.asks.filter(a => a.a.trim() && a.q !== WEEKLY).forEach(a => { room(20 + 2 * LEADING); y += 4; write(a.q, ASK, RED, 17); write(a.a, BODY, INK, LEADING); y += 8 })
     if (day.free.trim()) { y += 4; write(day.free, BODY, INK, LEADING); y += 8 }
+    if (day.later.text.trim()) { room(20 + 2 * LEADING); y += 4; write('Later that day', ASK, RED, 17); write(day.later.text, BODY, INK, LEADING); y += 8 }
     day.sits.forEach(s => { room(20 + 2 * LEADING); y += 4; write(`Meditated for ${s.minutes} ${s.minutes === 1 ? 'minute' : 'minutes'}`, ASK, RED, 17); write(`“${s.quote}”`, BODY, INK, LEADING); write(s.by, `10px ${BRUSH}`, SOFT, 15); y += 8 })
   })
   return pages
