@@ -386,5 +386,4 @@ dialog .quiet { justify-self: center }
 [data-view=booklet] .lantern { transform: translate(-14vw, 34vh) rotate(-6deg) }
 [data-view=booklet] .koi { transform: translate(110vw, 80vh) }
 
-@media (min-width: 600px) { .moods { grid-template-columns: repeat(4, minmax(0, 1fr)) } }
 @media (prefers-reduced-motion: reduce) { :not(.stuck) { animation: none !important; transition: none !important } }

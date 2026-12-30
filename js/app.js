@@ -95,7 +95,7 @@ function moodPage(day) {
     <section class="page">${day ? '' : surprise()}<h2>${!part ? asks : part === partNow() ? 'How do you feel now?' : PART[part].felt}</h2>
       ${day && part !== partNow() ? feltSince(day) : ''}
       ${late ? `<p class="late">It’s past midnight, so this is still ${weekday(ui.date)}. The right arrow starts ${weekday(calendarDay())}.</p>` : ''}
-      <div class="moods">${Object.keys(MOODS).map(m => `<button data-act="mood" data-mood="${m}" ${picked === m ? 'aria-pressed="true"' : ''}>${small(m)}<b aria-hidden="true">${MOODS[m]}</b></button>`).join('')}</div>
+      <div class="moods">${Object.keys(CLOSER).map(m => `<button data-act="mood" data-mood="${m}" ${picked === m ? 'aria-pressed="true"' : ''}>${small(m)}<b aria-hidden="true">${MOODS[m]}</b></button>`).join('')}</div>
       ${day ? '<button class="quiet" data-act="leave-mood">Leave it as it is</button>' : ''}
       ${part && picked ? '<button class="quiet" data-act="mood" data-mood="">Take this mood off</button>' : ''}
       ${day && !part ? '<button class="quiet" data-act="ask-erase">Delete this entry</button>' : ''}
@@ -109,7 +109,7 @@ function dayPage(day) {
   const moods = feelings(day), { mood, closer } = latest(day), whose = part => PARTS.find(name => day[name] === part) || 'first', now = ui.date === today()
   return `<header class="hero">${heading()}${arrows()}
       <button class="star" data-act="star" aria-pressed="${day.starred}" aria-label="Star this day">${STAR}</button>
-      <button class="mood" data-act="change-mood" data-which="${whose(latest(day))}" aria-label="${MOODS[mood]}. Change your mood">${large(mood)}<b>${MOODS[mood]}${closer && `<small>${esc(closer.toLowerCase())}</small>`}</b></button>
+      <button class="mood" data-act="change-mood" data-which="${whose(latest(day))}" aria-label="${MOODS[mood]}. Change your mood">${large(mood)}<b>${MOODS[mood]}${closer && closer !== MOODS[mood] ? `<small>${esc(closer.toLowerCase())}</small>` : ''}</b></button>
       <div class="before">${moods.slice(0, -1).map(part => `<button data-act="change-mood" data-which="${whose(part)}" aria-label="${MOODS[part.mood]} before that. Change it">${small(part.mood)}<small>${esc(word(part).toLowerCase())}, then</small></button>`).join('')}</div></header>
     <section class="page">
       ${feltSince(day)}

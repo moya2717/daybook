@@ -4,7 +4,7 @@ import { newPhone } from './phone.js'
 import { addDays, addMonths, partOf, period, today } from '../js/dates.js'
 import { ABOUT_YOU, FOR_MOOD, freshest, GRATITUDE, KEEP_GOING, NIGHTLY, PRIORITIES, promptsFor, WEEKLY } from '../js/questions.js'
 import { answer, askAgain, between, changeLater, changeMood, excerpt, gist, hangAgain, keepGoing, lately, merge, putBack, search, starred, start, wordsIn, whole, written, UNTOUCHED } from '../js/journal.js'
-import { CLOSER, felt as feltAs, latest, lighter, LIGHTER, MOODS, moodsOf } from '../js/moods.js'
+import { aching, CLOSER, felt as feltAs, latest, lighter, LIGHTER, MOODS, moodsOf } from '../js/moods.js'
 import { saying, tally, total } from '../js/tea.js'
 import { LENGTHS, QUOTES, quoteFor, seated, wakeBell } from '../js/sit.js'
 import { ANIMALS, awake, BY_LENGTH, nextAnimal, painting, unpainted } from '../js/brush.js'
@@ -93,7 +93,12 @@ for (const [name, old] of [['one', single], ['two', pair]]) {
 
 // Closer words
 const near = { ...answer(day, 0, 'Soup'), closer: 'Grateful' }
-check('six closer words for every mood, and none in two places', Object.keys(MOODS).every(m => CLOSER[m].length === 6) && new Set([...Object.values(CLOSER).flat(), ...Object.values(MOODS)]).size === 84)
+const closerWords = Object.values(CLOSER).flat()
+check('nine moods to pick from, each with closer words in even rows, and none in two places', Object.keys(CLOSER).map(m => MOODS[m]).join() === 'Happy,Sad,Fired up,Anxious,Calm,Okay,Tired,Angry,Grateful' && Object.values(CLOSER).every(list => list.length >= 6 && list.length % 2 === 0) && new Set(closerWords).size === closerWords.length && !Object.keys(CLOSER).some(m => closerWords.includes(MOODS[m])))
+const sore = (mood, closer) => ({ ...start(none, '2026-12-25', mood), closer })
+check('a mood you can no longer pick still reads as it did', feltAs(sore('stressed', 'Swamped')) === 'Swamped' && feltAs(sore('heartbroken', '')) === 'Heartbroken' && feltAs(sore('confused', '')) === 'Confused')
+check('Down is Sad now, and so are the days you picked it', feltAs(sore('down', '')) === 'Sad' && feltAs(sore('down', 'Sad')) === 'Sad')
+check('grief is as heavy under Sad as it was on its own', heavy(sore('down', 'Grieving')) && ['Grieving', 'Heartbroken', 'Hurt', 'Rejected', 'Missing someone'].every(w => CLOSER.down.includes(w) && aching(sore('down', w))) && !aching(sore('down', 'Lonely')) && aching(sore('heartbroken', '')))
 check('the same mood keeps its word and prompt, a new one lets the word go', changeMood(none, near, 'happy').closer === 'Grateful' && changeMood(none, day, 'happy').asks[2].q === day.asks[2].q && changeMood(none, near, 'down').closer === '')
 
 check('every mood has a visitor for its week, and an old Grateful under Happy still reads', Object.keys(MOODS).every(m => /^The Week of the \w/.test(chapters(new Map([['2026-12-25', start(none, '2026-12-25', m)]]))[0].name)) && feltAs(near) === 'Grateful')
@@ -225,6 +230,7 @@ check('nothing to say the first time', lastTime(felt, felt.get('2026-12-01')) ==
 const words = log([['2026-12-01', 'anxious'], ['2026-12-02', 'anxious'], ['2026-12-03', 'calm'], ['2026-12-05', 'anxious']])
 for (const [date, closer] of [['2026-12-01', 'On edge'], ['2026-12-02', 'Worried'], ['2026-12-03', 'Relieved'], ['2026-12-05', 'On edge']]) words.get(date).closer = closer
 const closerEcho = lastTime(words, words.get('2026-12-05')), looser = lastTime(words, { ...words.get('2026-12-05'), closer: 'Afraid' })
+check('a word that moved to another mood still finds its older days', lastTime(new Map([['2026-12-01', { ...answer(start(none, '2026-12-01', 'heartbroken'), 0, 'Soup'), closer: 'Grieving' }]]), { ...start(none, '2026-12-25', 'down'), closer: 'Grieving' }).name === 'were grieving')
 check('the closer word is looked for first, then the mood', closerEcho.then.date === '2026-12-01' && closerEcho.name === 'were on edge' && closerEcho.after === 'Two days later you were relieved.' && looser.then.date === '2026-12-02' && looser.name === 'felt anxious')
 check('the story uses the closer word, and counts still go by the mood', chapters(words)[0].days.map(feltAs).join() === 'On edge,Worried,Relieved,On edge' && chapters(words)[0].mood === 'anxious' && closest([...words.values()])[0].word === 'On edge' && closest([...felt.values()]).length === 0)
 check('it never looks ahead', lastTime(felt, felt.get('2026-12-03')).after === '')
@@ -295,6 +301,7 @@ const goodWeek = weekOf(['happy', 'happy', 'happy', 'stressed', 'calm'], { sleep
 check('a week comes back on Monday, not before', reborn(goodWeek, '2026-12-05') === null && reborn(goodWeek, '2026-12-06').name === 'This week has died' && back.text.startsWith('You came back as a well-rested ') && back.text.includes('Wednesday') && back.text.includes('15 coffees'))
 check('it comes back the same every time', JSON.stringify(reborn(goodWeek, '2027-12-01')) === JSON.stringify(back))
 check('no joke after grief, or in a week that was mostly low', [weekOf(['happy', 'heartbroken', 'happy']), weekOf(['down', 'happy', 'down']), weekOf(['calm', 'okay', 'down'], {}, 'The funeral.')].every(w => tender(w.days) && !reborn(w, '2027-01-01').name) && !tender(weekOf(['down', 'happy', 'okay']).days))
+check('nor after one day of grief under Sad, while one lonely day is let through', tender(weekOf(['happy', 'happy', 'down'], { closer: 'Grieving' }).days) && !tender(weekOf(['happy', 'happy', 'down'], { closer: 'Lonely' }).days))
 const everyWeek = Object.keys(MOODS).filter(m => m !== 'heartbroken').flatMap(mood => Array.from({ length: 60 }, (_, i) => { const from = addDays('2026-01-04', i * 7); return reborn({ from, to: addDays(from, 6), days: [mood, mood, 'happy', 'okay', 'okay'].map((m, n) => ({ ...answer(start(none, addDays(from, n), m), 0, 'x'), sleep: i % 9 + 2, habits: { train: i % 2 > 0 } })) }, '2030-01-01').text }))
 check('every creature reads like a sentence', everyWeek.every(t => /^You came back as /.test(t) && !/undefined|null|NaN|  | a [aeiou]| an [^aeiou]/.test(t) && t.length < 260))
 

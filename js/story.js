@@ -26,8 +26,8 @@ export const closest = list => [...new Set(list.flatMap(closers))].map(word => (
 // heavier moods, how long until something lighter came.
 export function lastTime(days, day) {
   const { mood, closer } = latest(day)
-  const before = newestFirst(days).filter(d => d.date < day.date), same = before.filter(d => moodsOf(d).includes(mood) && written(d).length)
-  const near = closer && same.find(d => closers(d).includes(closer)), then = near || same[0]
+  const before = newestFirst(days).filter(d => d.date < day.date), told = before.filter(d => written(d).length)
+  const near = closer && told.find(d => closers(d).includes(closer)), then = near || told.find(d => moodsOf(d).includes(mood))
   if (!then) return null
   const after = !LIGHTER.includes(mood) && before.filter(d => d.date > then.date && lighter(d)).at(-1), n = after && gap(then.date, after.date)
   return { then, name: near ? `were ${closer.toLowerCase()}` : `felt ${MOODS[mood].toLowerCase()}`, after: after ? `${n === 1 ? 'The next day' : `${NUMBERS[n] ? NUMBERS[n][0].toUpperCase() + NUMBERS[n].slice(1) : n} days later`} you were ${felt(after).toLowerCase()}.` : '' }
